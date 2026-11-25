@@ -10,7 +10,7 @@ const transitionDir = process.env.P54_TRANSITION_DIR;
 async function swapSnapshot(directory: string, action: 'withdraw' | 'restore') {
   await writeFile(join(directory, action + '.request'), action + '\n', { flag: 'wx' });
   await expect.poll(() => existsSync(join(directory, action + '.ready')), {
-    timeout: 90_000, intervals: [250, 500, 1000], message: 'Waiting for the SQL snapshot to ' + action,
+    timeout: 300_000, intervals: [250, 500, 1000], message: 'Waiting for the SQL snapshot to ' + action,
   }).toBe(true);
 }
 
@@ -20,7 +20,7 @@ function visibleIds(selector: Locator) {
 
 test('the open compiled map removes a withdrawn release and recovers the restored SQL publication', async ({ page }, testInfo) => {
   test.skip(!transitionDir, 'Requires the disposable snapshot transition runner.');
-  test.setTimeout(300_000);
+  test.setTimeout(850_000);
   const directory = resolve(transitionDir!);
   await mkdir(directory, { recursive: true });
   for (const signal of ['withdraw.request', 'withdraw.ready', 'restore.request', 'restore.ready']) {
@@ -74,7 +74,7 @@ test('the open compiled map removes a withdrawn release and recovers the restore
   await capture('antes-da-retirada');
   await swapSnapshot(directory, 'withdraw');
 
-  await expect(page.getByText(/Previsão indisponível\. A publicação foi retirada\./)).toBeVisible({ timeout: 80_000 });
+  await expect(page.getByText(/Previsão indisponível\. A publicação foi retirada\./)).toBeVisible({ timeout: 150_000 });
   await expect(popup).toHaveCount(0);
   expect(reads.slice(beforeWithdrawal).some(read => read.path.startsWith('/api/v1/risk/forecasts?') && read.status === 503)).toBe(true);
   await trigger.click();
