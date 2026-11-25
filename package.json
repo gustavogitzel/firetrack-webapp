@@ -8,6 +8,7 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "test": "playwright test tests/contracts",
+    "test:client": "playwright test --config tests/client/playwright.config.ts",
     "test:rehearsal": "playwright test tests/rehearsal",
     "preview": "vite preview"
   },

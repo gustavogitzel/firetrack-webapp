@@ -18,6 +18,19 @@ Com o servidor **de desenvolvimento** e a API do ensaio ativos, execute `npx pla
 
 Nos dados gravados, a emissão disponível tem nove células próximas de 0° de longitude e latitude por horizonte. A retirada retorna `available=false` no status e HTTP 503 na consulta atual. A previsão sintética continua consultável pelo identificador histórico. Para reproduzir a validade em testes com relógio controlado, use o `scenarioTime` da respectiva fonte no manifesto.
 
+### Cliente de leitura da previsão
+
+A feature `src/features/risk` oferece três hooks. `useRiskStatusQuery` consulta a disponibilidade pública, `useRiskRunQuery` obtém o detalhe de uma emissão conhecida e `useRiskForecastsQuery` entrega a coleção completa de um horizonte. Os três devolvem `state` (`disabled`, `loading`, `ready` ou `error`) e uma ação `refetch`. Use `data` no estado `ready`. Em `error`, `error.kind` distingue falha de rede, resposta inválida, emissão indisponível, consulta inválida e os demais erros públicos.
+
+```tsx
+const current = useRiskForecastsQuery({ mode: 'current', horizonHours: 24, bbox }, layerEnabled, displayedRunId);
+const historical = useRiskForecastsQuery({ mode: 'historical', horizonHours: 48, runId }, historyEnabled);
+```
+
+`bbox` é opcional e segue a ordem oeste, sul, leste, norte. Também são opcionais `regionId`, `classLabel` e `limit` (tamanho de página). Ao mudar o horizonte, o mapa pode passar o ID da emissão que estava exibindo em `displayedRunId`. Quando a leitura corrente encontra uma nova emissão, `data.headChanged` informa a mudança. O consumidor recebe somente a coleção consolidada e pode distinguir um recorte vazio de indisponibilidade. Uma leitura histórica exige `runId` explícito.
+
+Com Chromium instalado, execute `npm run test:client` para exercitar os hooks, a paginação e as transições de estado com HTTP simulado. Esse comando inicia seu próprio Vite de teste. O ensaio separado `npm run test:rehearsal` verifica o cliente contra a API com o banco restaurado e pagina as nove células nos três horizontes.
+
 This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
 
 Currently, two official plugins are available:

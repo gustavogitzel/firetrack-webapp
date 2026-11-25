@@ -1,6 +1,13 @@
 import type { TelemetryFilters } from '@/state/filters.atoms';
+import type { RiskForecastSelection } from '@/features/risk/api/risk-reader';
 
 export const queryKeys = {
+  risk: {
+    all: ['risk'] as const,
+    status: (enabled: boolean) => ['risk', 'status', enabled] as const,
+    run: (runId: string | null) => ['risk', 'run', runId] as const,
+    forecasts: (selection: RiskForecastSelection | null) => ['risk', 'forecasts', selection] as const,
+  },
   telemetry: {
     all: ['telemetry'] as const,
     current: (filters: TelemetryFilters) =>
