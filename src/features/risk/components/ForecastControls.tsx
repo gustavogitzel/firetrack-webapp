@@ -158,7 +158,7 @@ export function ForecastControls({ horizon, onHorizonChange, historicalRunId, su
           className={`mx-3 mb-2 rounded text-violet-200 underline ${focusRing}`}>Tentar novamente</button>}
       </div>
       {expanded && (
-        <section id={id} aria-label="Controles da previsão"
+        <section id={id} data-forecast-controls aria-label="Controles da previsão"
           className="absolute top-full left-0 z-10 mt-2 max-h-[min(65dvh,35rem)] w-[min(21rem,calc(100vw-6rem))] space-y-3 overflow-auto overscroll-contain rounded-2xl border border-violet-300/25 bg-neutral-950/95 p-3.5 shadow-2xl backdrop-blur-xl scrollbar-thin">
           <div>
             <label htmlFor={`${id}-horizon`} className="font-bold">Horizonte da previsão</label>

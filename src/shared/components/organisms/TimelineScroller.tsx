@@ -36,7 +36,7 @@ export function TimelineScroller() {
   };
 
   return (
-    <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-20 w-full max-w-xl px-4 pointer-events-auto select-none">
+    <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-15 w-full max-w-xl px-4 pointer-events-auto select-none">
       <div className="p-3.5 rounded-[2rem] bg-black/70 backdrop-blur-2xl border border-white/15 shadow-2xl flex flex-col gap-2.5 transition-all">
         {/* Top Info Bar */}
         <div className="flex items-center justify-between text-xs px-2">
