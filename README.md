@@ -45,6 +45,14 @@ Nesta revisão da API observacional, o catálogo opcional `/api/v1/anomalies/sat
 
 **Desligamento.** Na sessão do mapa, desmarque **Camadas & Satélites → Risco Futuro**. A grade, os pontos, a seleção e os controles de previsão saem de cena. Os controles de observações continuam disponíveis. Para desabilitar o recurso em um ambiente, defina `VITE_RISK_FORECAST_ENABLED=false` na configuração de **build**, recompile com a `VITE_API_BASE_URL` desse ambiente e sirva a nova distribuição. Reabra a página, entre em **Camadas & Satélites** e confira a ausência do controle e de requisições a `/api/v1/risk/*` na aba de rede. As variáveis `VITE_*` são públicas e entram nos arquivos distribuídos durante a compilação.
 
+### Habilitação por ambiente e reversão (P54-05)
+
+O aceite público está pendente da coorte de 90 dias, dos gates e do piloto operacional da história 5.3. A distribuição pública prevista mantém `VITE_RISK_FORECAST_ENABLED=false`. A operação registra quem autorizou a exposição, a origem HTTPS, o identificador da emissão, as versões dos três modelos e o artefato para reversão no runbook `docs/epic5/OPERACAO_MAPA_5_4.md` do backend.
+
+Para ensaiar a mudança em loopback, use o executor `docs/epic5/evidence/p54-05/rollout.py` do FireTrack. Ele compila o mesmo candidato em modo `production` com a flag ligada e desligada, serve os arquivos na mesma origem e consulta a API de risco e a de observações com PostGIS descartável. O rollback usa exatamente os arquivos da distribuição padrão preservada na P54-04, verificados por SHA-256. Uma aba que já está aberta usa o código anterior até a recarga. O ensaio verifica esse comportamento no navegador e confirma que a versão restaurada exibe focos sem gerar leituras de risco.
+
+No ambiente alvo, a base `VITE_API_BASE_URL` precisa atender também às observações. O operador configura HTTPS e o encaminhamento de `/api/v1/risk/*` no próprio ambiente. O proxy do Vite pertence ao ensaio local. Para desabilitar por ambiente, distribua a variante compilada com a flag desligada ou restaure o build anterior, revalide o HTML de entrada e mantenha disponíveis os arquivos versionados referenciados por abas abertas.
+
 ### Risco Futuro no mapa
 
 No modo `risk-rehearsal`, abra **Camadas & Satélites**, ligue **Risco Futuro** e volte ao mapa. Abra **Risco Futuro · 24 h** e mova **Horizonte da previsão** por toque, mouse ou setas do teclado para escolher 24 h, 48 h ou 7 dias. A legenda mostra as quatro classes e as datas locais com fuso. Cada janela começa na emissão indicada. O controle **Evolução Temporal** continua filtrando as observações passadas.
