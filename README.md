@@ -20,7 +20,11 @@ Nos dados gravados, a emissão disponível tem nove células próximas de 0° de
 
 ### Risco Futuro no mapa
 
-No modo `risk-rehearsal`, abra **Camadas & Satélites**, ligue **Risco Futuro** e volte ao mapa. A grade mostra o risco relativo para as próximas 24 h. Cada ponto com anel claro permite selecionar uma célula e consultar classe, emissão, validade e fonte. O clique funciona nos modos Eventos e Focos. Ao mover o mapa, a camada consulta o novo recorte.
+No modo `risk-rehearsal`, abra **Camadas & Satélites**, ligue **Risco Futuro** e volte ao mapa. Abra **Risco Futuro · 24 h** e mova **Horizonte da previsão** por toque, mouse ou setas do teclado para escolher 24 h, 48 h ou 7 dias. A legenda mostra as quatro classes e as datas locais com fuso. Cada janela começa na emissão indicada. O controle **Evolução Temporal** continua filtrando as observações passadas.
+
+Para interpretar a previsão de uma área, selecione seu ponto no mapa ou escolha **Células visíveis → Ver célula**. O detalhe informa classe, validade, versão do modelo, ressalvas e fonte. A pontuação ordena o risco relativo, e a ocorrência de incêndio é incerta. **Fonte e limitações** reúne as informações da API e a licença. A grade acompanha o recorte do mapa tanto em Eventos quanto em Focos.
+
+Em **Consultar histórico**, confirme o identificador sugerido ou informe o de outra emissão pública e escolha **Abrir histórico**. O mapa identifica o modo histórico e usa a emissão escolhida nos três horizontes. **Voltar à previsão atual** consulta a publicação vigente. Quando uma publicação é retirada, as células correntes saem do mapa e o histórico depende dessa escolha explícita.
 
 O controle requer `VITE_RISK_FORECAST_ENABLED=true` na configuração de build. O modo de ensaio já define esse valor. A distribuição padrão mantém a funcionalidade desabilitada. Os testes do mapa em `npm run test:client` usam HTTP controlado, e `npm run test:rehearsal` verifica a inserção das células da API com PostGIS no mapa.
 

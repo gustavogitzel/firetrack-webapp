@@ -89,7 +89,7 @@ export async function mapSources(page: Page) {
   });
 }
 
-export async function clickMiddleCell(page: Page, observation: 'unclustered-fire-point' | 'hotspot-point') {
+export async function middleCellPixel(page: Page, observation: 'unclustered-fire-point' | 'hotspot-point') {
   await expect.poll(async () => page.evaluate(async ({ id, observation }) => {
     const { getMap } = await import('/tests/client/map-probe.tsx');
     const map = getMap();
@@ -100,7 +100,7 @@ export async function clickMiddleCell(page: Page, observation: 'unclustered-fire
     return map.queryRenderedFeatures(map.project(cell.geometry.coordinates), { layers: ['forecast-point', observation] })
       .map(feature => feature.layer.id);
   }, { id: middleCell.id, observation })).toEqual(expect.arrayContaining(['forecast-point', observation]));
-  const cursor = await page.evaluate(async id => {
+  return page.evaluate(async id => {
     const { getMap } = await import('/tests/client/map-probe.tsx');
     const map = getMap();
     const source = await map.getSource('forecast-points').getData();
@@ -109,5 +109,9 @@ export async function clickMiddleCell(page: Page, observation: 'unclustered-fire
     const rect = map.getCanvas().getBoundingClientRect();
     return { x: rect.left + pixel.x, y: rect.top + pixel.y };
   }, middleCell.id);
+}
+
+export async function clickMiddleCell(page: Page, observation: 'unclustered-fire-point' | 'hotspot-point') {
+  const cursor = await middleCellPixel(page, observation);
   await page.mouse.click(cursor.x, cursor.y);
 }

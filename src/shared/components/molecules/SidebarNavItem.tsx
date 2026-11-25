@@ -29,6 +29,7 @@ export function SidebarNavItem({
   return (
     <button
       onClick={onClick}
+      aria-label={collapsed ? label : undefined}
       title={collapsed ? `${label}${badge ? ` (${badge})` : ''}` : undefined}
       className={`relative w-full flex items-center gap-3.5 px-3.5 py-3 rounded-2xl font-semibold text-sm transition-all duration-200 cursor-pointer select-none ${
         active

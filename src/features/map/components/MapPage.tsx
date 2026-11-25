@@ -34,7 +34,8 @@ import { AlertsHubPanel } from '@/shared/components/organisms/AlertsHubPanel';
 import { TimelineScroller } from '@/shared/components/organisms/TimelineScroller';
 import { useForecastMapLayer } from '../hooks/useForecastMapLayer';
 import { FORECAST_POINT_LAYER_ID, ForecastGridLayer, ForecastPointLayer } from '@/features/risk/components/ForecastLayers';
-import { ForecastCellPopup } from '@/shared/components/molecules/ForecastCellPopup';
+import { ForecastControls } from '@/features/risk/components/ForecastControls';
+import { ForecastCellDetail, ForecastCellPopup } from '@/shared/components/molecules/ForecastCellPopup';
 
 // 1. Dark Matter (Carto)
 const DARK_STYLE = 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json';
@@ -117,6 +118,7 @@ const MAP_STYLES: Record<string, any> = {
 export function MapPage() {
   const [mapInstance, setMapInstance] = useState<maplibregl.Map | null>(null);
   const forecast = useForecastMapLayer(mapInstance);
+  const forecastControlsButton = useRef<HTMLButtonElement>(null);
   const { metadata: forecastMetadata, select: selectForecast } = forecast;
   const [isTilesLoading, setIsTilesLoading] = useState(true);
   const [currentZoom, setCurrentZoom] = useState(4.5);
@@ -280,13 +282,30 @@ export function MapPage() {
 
           {/* Map Overlay HUD */}
           <MapOverlay forecastStatus={forecast.enabled && (
-            <div role="status" className="max-w-64 rounded-2xl border border-violet-300/30 bg-neutral-950/90 px-3.5 py-2 text-xs text-white shadow-xl">
-              <span className="font-semibold">Risco Futuro · {forecast.horizon} h</span>
-              {forecast.message && <p className="mt-1 text-white/75">{forecast.message}</p>}
-              {forecast.retry && <button type="button" onClick={forecast.retry} className="mt-2 text-violet-200 underline">Tentar novamente</button>}
-            </div>
+            <ForecastControls
+              horizon={forecast.horizon} onHorizonChange={forecast.setHorizon}
+              historicalRunId={forecast.historicalRunId} suggestedRunId={forecast.suggestedRunId}
+              onRunChange={forecast.setRun}
+              metadata={forecast.metadata} run={forecast.run} headChanged={forecast.headChanged}
+              message={forecast.message} retry={forecast.retry} nextExpectedUpdate={forecast.nextExpectedUpdate}
+              cells={forecast.cells} selectedCellId={forecast.cell?.id} triggerRef={forecastControlsButton}
+              onCellChange={id => {
+                setSelectedEventId(null);
+                setSelectedHotspot(null);
+                forecast.selectCell(id);
+              }}
+            />
           )} />
           <TimelineScroller />
+          {forecast.textSelection && forecast.cell && forecast.metadata && (
+            <div className="absolute inset-x-2 top-1/2 z-20 mx-auto w-fit max-w-[calc(100%-1rem)] -translate-y-1/2 sm:inset-x-auto sm:left-6">
+              <ForecastCellDetail cell={forecast.cell} metadata={forecast.metadata} focusOnOpen
+                onClose={() => {
+                  forecast.select(null);
+                  forecastControlsButton.current?.focus({ preventScroll: true });
+                }} />
+            </div>
+          )}
 
           {/* Side Drawer Panels */}
           <IncidentsListPanel />
@@ -577,7 +596,7 @@ export function MapPage() {
               </Source>
             )}
             {forecast.data && <ForecastPointLayer data={forecast.data} />}
-            {forecast.cell && forecast.coordinates && forecast.metadata && (
+            {!forecast.textSelection && forecast.cell && forecast.coordinates && forecast.metadata && (
               <ForecastCellPopup
                 cell={forecast.cell}
                 coordinates={forecast.coordinates}

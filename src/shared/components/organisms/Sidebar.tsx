@@ -71,7 +71,7 @@ export function Sidebar() {
       }`}
     >
       {/* Header / Logo */}
-      <div className="p-4 flex items-center justify-between border-b border-white/5 min-h-[72px]">
+      <div className={`p-4 flex items-center justify-between border-b border-white/5 min-h-[72px] ${collapsed ? 'max-sm:flex-col' : ''}`}>
         {!collapsed ? (
           <FireTrackLogo size="sm" />
         ) : (
@@ -83,7 +83,7 @@ export function Sidebar() {
         <button
           onClick={() => setCollapsed(!collapsed)}
           className={`p-2 rounded-xl text-white/50 hover:text-white hover:bg-white/10 transition-colors cursor-pointer ${
-            collapsed ? 'hidden sm:block mx-auto mt-2' : ''
+            collapsed ? 'mx-auto mt-2' : ''
           }`}
           title={collapsed ? 'Expandir Menu' : 'Recolher Menu'}
         >

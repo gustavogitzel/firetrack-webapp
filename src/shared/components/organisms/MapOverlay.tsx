@@ -13,15 +13,15 @@ export function MapOverlay({ forecastStatus }: { forecastStatus?: ReactNode }) {
   return (
     <div className="absolute top-0 left-0 z-10 w-full h-full pointer-events-none p-4 md:p-6 flex flex-col justify-between">
       {/* Top Floating Controls */}
-      <div className="flex justify-between items-start pointer-events-none">
+      <div className={`flex justify-between items-start pointer-events-none ${forecastStatus ? 'max-sm:flex-col max-sm:gap-2' : ''}`}>
         {/* Left Side: Last database update (spinner while fetching) */}
-        <div className="pointer-events-auto flex flex-col items-start gap-2">
+        <div className="relative z-10 pointer-events-none flex flex-col items-start gap-2 max-sm:max-w-full [&>*]:pointer-events-auto">
           <LastUpdateBadge isFetching={isFetching} />
           {forecastStatus}
         </div>
 
         {/* Right Side: Display Mode, Time Window and Map Filters */}
-        <div className="pointer-events-auto flex flex-col items-end gap-2">
+        <div className={`pointer-events-auto flex flex-col items-end gap-2 ${forecastStatus ? 'max-sm:items-start' : ''}`}>
           <DisplayModeSelector />
           <TimeWindowSelector />
           <MapFiltersPanel />

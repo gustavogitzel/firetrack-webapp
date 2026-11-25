@@ -5,13 +5,26 @@ import { riskErrorSchema, riskRunSchema, riskStatusSchema } from '../schemas/ris
 
 const messages = {
   unavailable: 'Previsão indisponível.',
-  'not-found': 'Execução pública não encontrada.',
+  'not-found': 'Emissão histórica indisponível.',
   'invalid-request': 'Consulta de risco inválida.',
   'invalid-response': 'A resposta da previsão é inconsistente.',
   network: 'Falha de conexão ao consultar a previsão.',
   server: 'Falha ao consultar a previsão.',
   'head-changed': 'A emissão mudou durante a consulta.',
 } as const;
+
+const unavailableReasons: Record<string, string> = {
+  deployment_unconfigured: 'A leitura pública ainda não foi configurada.',
+  no_operational_publication: 'Não há uma publicação operacional.',
+  publication_incomplete: 'A publicação está incompleta.',
+  profile_inactive: 'O perfil de previsão está inativo.',
+  profile_changed: 'O perfil de previsão mudou.',
+  release_withdrawn: 'A publicação foi retirada.',
+  model_not_approved: 'O modelo não está aprovado para publicação.',
+  qualification_invalid: 'A qualificação da publicação perdeu a validade.',
+  forecast_expired: 'A emissão expirou.',
+  response_too_large: 'A célula excede o limite de leitura.',
+};
 
 export class RiskReadError extends Error {
   readonly kind: keyof typeof messages;
@@ -20,7 +33,8 @@ export class RiskReadError extends Error {
   readonly nextExpectedUpdate?: string;
 
   constructor(kind: keyof typeof messages, code: string, status?: number, nextExpectedUpdate?: string) {
-    super(messages[kind]);
+    super(kind === 'unavailable' && Object.hasOwn(unavailableReasons, code)
+      ? `${messages[kind]} ${unavailableReasons[code]}` : messages[kind]);
     this.name = 'RiskReadError';
     this.kind = kind;
     this.code = code;

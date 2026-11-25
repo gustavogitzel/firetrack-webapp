@@ -3,6 +3,7 @@ import type { RiskHorizon } from '@/features/risk/schemas/risk.schema';
 
 export const enableRiskForecastAtom = atom(false);
 export const forecastHorizonAtom = atom<RiskHorizon>(24);
+export const historicalForecastRunAtom = atom<string | null>(null);
 
 export type ForecastCellSelection = {
   run_id: string;
