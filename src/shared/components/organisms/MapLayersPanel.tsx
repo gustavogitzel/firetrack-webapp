@@ -8,6 +8,8 @@ import {
   type BaseMapStyle,
 } from '@/state/filters.atoms';
 import { activeViewAtom } from '@/state/navigation.atoms';
+import { env } from '@/core/config/env';
+import { enableRiskForecastAtom } from '@/state/forecast.atoms';
 
 export function MapLayersPanel() {
   const [activeView, setActiveView] = useAtom(activeViewAtom);
@@ -15,6 +17,7 @@ export function MapLayersPanel() {
   const [enableClustering, setEnableClustering] = useAtom(enableClusteringAtom);
   const [enableHeatmap, setEnableHeatmap] = useAtom(enableHeatmapAtom);
   const [enableRegionRiskMap, setEnableRegionRiskMap] = useAtom(enableRegionRiskMapAtom);
+  const [enableForecast, setEnableForecast] = useAtom(enableRiskForecastAtom);
 
   const isOpen = activeView === 'layers';
 
@@ -112,7 +115,7 @@ export function MapLayersPanel() {
                   Mapa de Risco por Região / Estado
                 </span>
                 <span className="text-xs text-white/40 block mt-0.5">
-                  Colore os limites territoriais em Verde/Amarelo/Laranja/Vermelho.
+                  Mostra a densidade e a potência radiativa dos eventos observados.
                 </span>
               </div>
               <button
@@ -128,6 +131,28 @@ export function MapLayersPanel() {
                 />
               </button>
             </div>
+
+            {env.VITE_RISK_FORECAST_ENABLED && (
+              <label className="flex items-center justify-between gap-4 pt-3 border-t border-white/5 cursor-pointer">
+                <span>
+                  <span className="text-sm font-bold text-white block">Risco Futuro</span>
+                  <span className="text-xs text-white/50 block mt-0.5">
+                    Previsão por célula. Selecione um ponto para consultar a área.
+                  </span>
+                </span>
+                <input
+                  type="checkbox"
+                  role="switch"
+                  aria-label="Risco Futuro"
+                  checked={enableForecast}
+                  onChange={event => setEnableForecast(event.target.checked)}
+                  className="peer sr-only"
+                />
+                <span aria-hidden="true" className="relative inline-flex h-6 w-11 shrink-0 rounded-full border-2 border-transparent bg-white/20 transition-colors peer-checked:bg-violet-600 peer-focus-visible:ring-2 peer-focus-visible:ring-white">
+                  <span className={`h-5 w-5 rounded-full bg-white shadow transition-transform ${enableForecast ? 'translate-x-5' : ''}`} />
+                </span>
+              </label>
+            )}
 
             {/* Cluster Toggle */}
             <div className="flex items-center justify-between pt-3 border-t border-white/5">

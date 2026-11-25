@@ -32,6 +32,9 @@ import { StreetViewModal } from '@/shared/components/organisms/StreetViewModal';
 import { WeatherRiskPanel } from '@/shared/components/organisms/WeatherRiskPanel';
 import { AlertsHubPanel } from '@/shared/components/organisms/AlertsHubPanel';
 import { TimelineScroller } from '@/shared/components/organisms/TimelineScroller';
+import { useForecastMapLayer } from '../hooks/useForecastMapLayer';
+import { FORECAST_POINT_LAYER_ID, ForecastGridLayer, ForecastPointLayer } from '@/features/risk/components/ForecastLayers';
+import { ForecastCellPopup } from '@/shared/components/molecules/ForecastCellPopup';
 
 // 1. Dark Matter (Carto)
 const DARK_STYLE = 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json';
@@ -113,6 +116,8 @@ const MAP_STYLES: Record<string, any> = {
 
 export function MapPage() {
   const [mapInstance, setMapInstance] = useState<maplibregl.Map | null>(null);
+  const forecast = useForecastMapLayer(mapInstance);
+  const { metadata: forecastMetadata, select: selectForecast } = forecast;
   const [isTilesLoading, setIsTilesLoading] = useState(true);
   const [currentZoom, setCurrentZoom] = useState(4.5);
   const [, setSelectedEventId] = useAtom(selectedEventIdAtom);
@@ -189,6 +194,22 @@ export function MapPage() {
 
   const handleMapClick = useCallback(
     (e: MapLayerMouseEvent) => {
+      const point = e.features?.find(feature => feature.layer.id === FORECAST_POINT_LAYER_ID);
+      if (point) {
+        const properties = point.properties;
+        const publication = forecastMetadata;
+        if (publication && properties.run_id === publication.run_id && properties.grid_version === publication.grid_version
+          && properties.horizon_hours === publication.horizon_hours && typeof properties.cell_id === 'string') {
+          selectForecast({
+            run_id: publication.run_id, grid_version: publication.grid_version,
+            horizon_hours: publication.horizon_hours, cell_id: properties.cell_id, anchorLongitude: e.lngLat.lng,
+          });
+          setSelectedHotspot(null);
+          setSelectedEventId(null);
+        }
+        return;
+      }
+      selectForecast(null);
       if (!e.features || e.features.length === 0) return;
 
       const feature = e.features[0];
@@ -227,19 +248,17 @@ export function MapPage() {
         setSelectedEventId(eventId);
       }
     },
-    [mapInstance, setSelectedEventId],
+    [mapInstance, setSelectedEventId, forecastMetadata, selectForecast],
   );
 
   const interactiveLayerIds = useMemo(() => {
-    if (displayMode === 'hotspots') {
-      return ['hotspot-clusters', 'hotspot-point'];
-    }
-    const ids = ['unclustered-fire-point'];
-    if (enableClustering) {
+    const ids = displayMode === 'hotspots' ? ['hotspot-clusters', 'hotspot-point'] : ['unclustered-fire-point'];
+    if (displayMode === 'events' && enableClustering) {
       ids.push('fire-clusters');
     }
+    if (forecast.data) ids.push(FORECAST_POINT_LAYER_ID);
     return ids;
-  }, [enableClustering, displayMode]);
+  }, [enableClustering, displayMode, forecast.data]);
 
   return (
     <MapContext.Provider value={mapInstance}>
@@ -260,7 +279,13 @@ export function MapPage() {
           )}
 
           {/* Map Overlay HUD */}
-          <MapOverlay />
+          <MapOverlay forecastStatus={forecast.enabled && (
+            <div role="status" className="max-w-64 rounded-2xl border border-violet-300/30 bg-neutral-950/90 px-3.5 py-2 text-xs text-white shadow-xl">
+              <span className="font-semibold">Risco Futuro · {forecast.horizon} h</span>
+              {forecast.message && <p className="mt-1 text-white/75">{forecast.message}</p>}
+              {forecast.retry && <button type="button" onClick={forecast.retry} className="mt-2 text-violet-200 underline">Tentar novamente</button>}
+            </div>
+          )} />
           <TimelineScroller />
 
           {/* Side Drawer Panels */}
@@ -327,6 +352,10 @@ export function MapPage() {
                   }}
                 />
               </Source>
+            )}
+
+            {forecast.data && forecast.metadata && (
+              <ForecastGridLayer data={forecast.data} selectedCellId={forecast.cell?.id} attribution={forecast.metadata.attribution} />
             )}
 
             {displayMode === 'hotspots' && hotspots && (
@@ -546,6 +575,15 @@ export function MapPage() {
                   }}
                 />
               </Source>
+            )}
+            {forecast.data && <ForecastPointLayer data={forecast.data} />}
+            {forecast.cell && forecast.coordinates && forecast.metadata && (
+              <ForecastCellPopup
+                cell={forecast.cell}
+                coordinates={forecast.coordinates}
+                metadata={forecast.metadata}
+                onClose={() => forecast.select(null)}
+              />
             )}
           </Map>
         </div>

@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 const envSchema = z.object({
   VITE_API_BASE_URL: z.string().url(),
+  VITE_RISK_FORECAST_ENABLED: z.string().optional().transform(value => value === 'true'),
 });
 
 const parsed = envSchema.safeParse(import.meta.env);

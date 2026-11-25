@@ -15,6 +15,6 @@ export default defineConfig({
     command: 'npm run dev -- --host 127.0.0.1 --port 5181 --strictPort',
     cwd: fileURLToPath(new URL('../../', import.meta.url)),
     url: origin,
-    env: { VITE_API_BASE_URL: origin },
+    env: { VITE_API_BASE_URL: origin, VITE_RISK_FORECAST_ENABLED: 'true' },
   },
 });

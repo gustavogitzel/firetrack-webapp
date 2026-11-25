@@ -18,6 +18,12 @@ Com o servidor **de desenvolvimento** e a API do ensaio ativos, execute `npx pla
 
 Nos dados gravados, a emissão disponível tem nove células próximas de 0° de longitude e latitude por horizonte. A retirada retorna `available=false` no status e HTTP 503 na consulta atual. A previsão sintética continua consultável pelo identificador histórico. Para reproduzir a validade em testes com relógio controlado, use o `scenarioTime` da respectiva fonte no manifesto.
 
+### Risco Futuro no mapa
+
+No modo `risk-rehearsal`, abra **Camadas & Satélites**, ligue **Risco Futuro** e volte ao mapa. A grade mostra o risco relativo para as próximas 24 h. Cada ponto com anel claro permite selecionar uma célula e consultar classe, emissão, validade e fonte. O clique funciona nos modos Eventos e Focos. Ao mover o mapa, a camada consulta o novo recorte.
+
+O controle requer `VITE_RISK_FORECAST_ENABLED=true` na configuração de build. O modo de ensaio já define esse valor. A distribuição padrão mantém a funcionalidade desabilitada. Os testes do mapa em `npm run test:client` usam HTTP controlado, e `npm run test:rehearsal` verifica a inserção das células da API com PostGIS no mapa.
+
 ### Cliente de leitura da previsão
 
 A feature `src/features/risk` oferece três hooks. `useRiskStatusQuery` consulta a disponibilidade pública, `useRiskRunQuery` obtém o detalhe de uma emissão conhecida e `useRiskForecastsQuery` entrega a coleção completa de um horizonte. Os três devolvem `state` (`disabled`, `loading`, `ready` ou `error`) e uma ação `refetch`. Use `data` no estado `ready`. Em `error`, `error.kind` distingue falha de rede, resposta inválida, emissão indisponível, consulta inválida e os demais erros públicos.

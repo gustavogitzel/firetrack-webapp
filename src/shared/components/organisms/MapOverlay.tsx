@@ -5,8 +5,9 @@ import { MapFiltersPanel } from '../molecules/MapFiltersPanel';
 import { DisplayModeSelector } from '../molecules/DisplayModeSelector';
 import { LastUpdateBadge } from '../molecules/LastUpdateBadge';
 import { StatCard } from '../atoms/StatCard';
+import type { ReactNode } from 'react';
 
-export function MapOverlay() {
+export function MapOverlay({ forecastStatus }: { forecastStatus?: ReactNode }) {
   const { metrics, isFetching } = useDerivedMetrics();
 
   return (
@@ -14,8 +15,9 @@ export function MapOverlay() {
       {/* Top Floating Controls */}
       <div className="flex justify-between items-start pointer-events-none">
         {/* Left Side: Last database update (spinner while fetching) */}
-        <div className="pointer-events-auto">
+        <div className="pointer-events-auto flex flex-col items-start gap-2">
           <LastUpdateBadge isFetching={isFetching} />
+          {forecastStatus}
         </div>
 
         {/* Right Side: Display Mode, Time Window and Map Filters */}
