@@ -4,6 +4,7 @@ import { existsSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { riskForecastPageSchema, riskRunSchema, riskStatusSchema } from '../../src/features/risk/schemas/risk.schema';
+import { HOTSPOTS_MAX_HOURS } from '../../src/state/filters.atoms';
 import { toggleForecast } from '../client/forecast-map.support';
 import {
   countPaintedMarkers, expectStudyZoom, focusStudyArea, forecastControls, forecastTrigger, lastPage,
@@ -25,12 +26,16 @@ async function mainAsset(page: Page) {
 }
 
 async function readHotspots(page: Page, hours: 48 | 168) {
+  const observedHours = Math.min(hours, HOTSPOTS_MAX_HOURS);
   const response = page.waitForResponse(res => {
     const url = new URL(res.url());
-    return url.pathname === '/api/v1/anomalies/current' && url.searchParams.get('hours') === String(hours);
-  });
+    return url.pathname === '/api/v1/anomalies/current' && url.searchParams.get('hours') === String(observedHours);
+  }, { timeout: 15_000 });
   await page.getByRole('button', { name: 'Focos', exact: true }).click();
   await page.getByRole('button', { name: hours === 48 ? '48h' : '7 dias', exact: true }).click();
+  if (hours > observedHours) {
+    await expect(page.getByText('Focos individuais limitados às últimas ' + observedHours + 'h')).toBeVisible();
+  }
   const hotspots = await response;
   expect(hotspots.status()).toBe(200);
   const { features } = await hotspots.json();
