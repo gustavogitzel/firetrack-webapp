@@ -1,7 +1,8 @@
 import Map, { Source, Layer, type MapLayerMouseEvent } from 'react-map-gl/maplibre';
 import * as maplibregl from 'maplibre-gl';
+import mapWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import { useState, useCallback, useMemo, useEffect, useRef } from 'react';
+import { useState, useCallback, useMemo, useEffect, useRef, useSyncExternalStore } from 'react';
 import { useAtom, useAtomValue } from 'jotai';
 import { Loader2 } from 'lucide-react';
 import { MapContext } from '../hooks/useMapInstance';
@@ -36,6 +37,8 @@ import { useForecastMapLayer } from '../hooks/useForecastMapLayer';
 import { FORECAST_POINT_LAYER_ID, ForecastGridLayer, ForecastPointLayer } from '@/features/risk/components/ForecastLayers';
 import { ForecastControls } from '@/features/risk/components/ForecastControls';
 import { ForecastCellDetail, ForecastCellPopup } from '@/shared/components/molecules/ForecastCellPopup';
+
+maplibregl.setWorkerUrl(mapWorkerUrl);
 
 // 1. Dark Matter (Carto)
 const DARK_STYLE = 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json';
@@ -108,6 +111,14 @@ const TOPO_STYLE: any = {
 
 const INITIAL_VIEW = { longitude: -52, latitude: -11, zoom: 4.5 };
 const OVERLAY_PADDING = { top: 90, bottom: 230, left: 60, right: 340 };
+const compactViewport = typeof window !== 'undefined' ? window.matchMedia('(max-width: 639px)') : null;
+
+function subscribeViewport(onChange: () => void) {
+  compactViewport?.addEventListener('change', onChange);
+  return () => compactViewport?.removeEventListener('change', onChange);
+}
+
+const isCompact = () => compactViewport?.matches ?? false;
 
 const MAP_STYLES: Record<string, any> = {
   dark: DARK_STYLE,
@@ -118,6 +129,8 @@ const MAP_STYLES: Record<string, any> = {
 export function MapPage() {
   const [mapInstance, setMapInstance] = useState<maplibregl.Map | null>(null);
   const forecast = useForecastMapLayer(mapInstance);
+  const compact = useSyncExternalStore(subscribeViewport, isCompact);
+  const showDetailPanel = forecast.textSelection || compact;
   const forecastControlsButton = useRef<HTMLButtonElement>(null);
   const { metadata: forecastMetadata, select: selectForecast } = forecast;
   const [isTilesLoading, setIsTilesLoading] = useState(true);
@@ -297,12 +310,13 @@ export function MapPage() {
             />
           )} />
           <TimelineScroller />
-          {forecast.textSelection && forecast.cell && forecast.metadata && (
+          {showDetailPanel && forecast.cell && forecast.metadata && (
             <div className="absolute inset-x-2 top-1/2 z-20 mx-auto w-fit max-w-[calc(100%-1rem)] -translate-y-1/2 sm:inset-x-auto sm:left-6">
               <ForecastCellDetail cell={forecast.cell} metadata={forecast.metadata} focusOnOpen
                 onClose={() => {
                   forecast.select(null);
-                  forecastControlsButton.current?.focus({ preventScroll: true });
+                  const origin = forecast.textSelection ? forecastControlsButton.current : mapInstance?.getCanvas();
+                  origin?.focus({ preventScroll: true });
                 }} />
             </div>
           )}
@@ -596,7 +610,7 @@ export function MapPage() {
               </Source>
             )}
             {forecast.data && <ForecastPointLayer data={forecast.data} />}
-            {!forecast.textSelection && forecast.cell && forecast.coordinates && forecast.metadata && (
+            {!showDetailPanel && forecast.cell && forecast.coordinates && forecast.metadata && (
               <ForecastCellPopup
                 cell={forecast.cell}
                 coordinates={forecast.coordinates}

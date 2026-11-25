@@ -18,11 +18,38 @@ Com o servidor **de desenvolvimento** e a API do ensaio ativos, execute `npx pla
 
 Nos dados gravados, a emissão disponível tem nove células próximas de 0° de longitude e latitude por horizonte. A retirada retorna `available=false` no status e HTTP 503 na consulta atual. A previsão sintética continua consultável pelo identificador histórico. Para reproduzir a validade em testes com relógio controlado, use o `scenarioTime` da respectiva fonte no manifesto.
 
+### Aceite técnico isolado do mapa compilado (P54-04)
+
+O aceite abre a página inicial do webapp compilado em `http://127.0.0.1:5173`. O modo `risk-rehearsal` incorpora essa origem em `VITE_API_BASE_URL` e habilita o controle com `VITE_RISK_FORECAST_ENABLED=true`. O preview encaminha as leituras de risco à API congelada na porta 8540 e as de focos e eventos à API integrada na porta 8000. Cada API usa seu próprio PostgreSQL/PostGIS descartável. O banco observacional contém um foco VIIRS sintético, vinculado a um evento na área da grade e consultável durante a retirada e a recuperação. Mapas-base e meteorologia são controlados pelo teste. [Configuração do modo de ensaio](.env.risk-rehearsal) · [Rotas do proxy](vite.config.ts)
+
+**Preparação.** Na raiz do webapp, execute `npm ci`. Instale o Chromium com `npx playwright install chromium` ou, para usar o Chrome já instalado, defina `$env:PLAYWRIGHT_CHANNEL = 'chrome'` no PowerShell da execução. O backend requer o ambiente Python 3.12 da aplicação com Uvicorn, Docker com contêineres Linux, Docker Compose V1, a imagem congelada e os dumps preservados. No checkout do FireTrack, `docs/epic5/evidence/p54-00/environment.md` documenta as identidades e o preparo das imagens. Deixe as portas locais 5173, 8000 e 8540 disponíveis.
+
+**Execução completa.** Em PowerShell, a partir da raiz do **backend FireTrack**, ajuste os caminhos para o webapp, os arquivos preservados e uma nova pasta de resultados.
+
+```powershell
+$archives = (Resolve-Path '../FireTrack-preservation-20261109').Path
+$compose = Join-Path $archives 'codex-h53-p53-04-20261116/tools/docker-compose-Windows-x86_64.exe'
+.\.venv\Scripts\python.exe -B docs/epic5/evidence/p54-04/acceptance.py --webapp ../firetrack-webapp --archives $archives --compose $compose --output ../p54-04-ensaio-01
+```
+
+O executor compila o webapp no modo de ensaio, serve o preview e alterna os catálogos sintéticos. No cenário disponível, o mapa mostra nove células em cada horizonte e informa quando o recorte fica vazio. Na retirada, o mapa remove as células atuais e permite abrir explicitamente a emissão histórica. Na recuperação, a publicação disponível volta a fornecer as nove células. A pasta de resultados reúne as medições e as capturas do navegador. Para inspecionar um único cenário com a API e o preview já ativos, execute o comando abaixo na raiz do webapp.
+
+```powershell
+$env:RISK_ACCEPTANCE_SCENARIO = 'available'
+npm run test:acceptance -- compiled-map.spec.ts --output test-results/p5404-available
+```
+
+O comando de cenário único usa telemetria simulada por padrão. O executor completo define `P54_SQL_OBSERVATIONS=1` e sobe a API observacional para testar as rotas reais. Para a retirada, restaure o cenário `withdrawn`, ajuste `RISK_ACCEPTANCE_SCENARIO` e use outra pasta de saída. O recorte do ensaio fica próximo de longitude e latitude 0,0135°. O teste sincroniza o navegador com o relógio da base de risco. No cenário disponível são 00h01 UTC de 01/03/2027. No retirado são 12h01 UTC de 03/03/2027. A emissão pode ser exibida como atual por até 24 horas, inclusive ao selecionar a janela de sete dias. As medições de páginas, bytes e tempo de exibição descrevem o perfil local de nove células. A liberação pública depende da validação prospectiva de 90 dias e dos critérios operacionais previstos para a P54-05.
+
+Nesta revisão da API observacional, o catálogo opcional `/api/v1/anomalies/satellites` responde 404 e o filtro mostra **Lista indisponível**, inclusive com o risco desligado. O aceite verifica as consultas de focos, atualização da base, eventos e detalhe do evento.
+
+**Desligamento.** Na sessão do mapa, desmarque **Camadas & Satélites → Risco Futuro**. A grade, os pontos, a seleção e os controles de previsão saem de cena. Os controles de observações continuam disponíveis. Para desabilitar o recurso em um ambiente, defina `VITE_RISK_FORECAST_ENABLED=false` na configuração de **build**, recompile com a `VITE_API_BASE_URL` desse ambiente e sirva a nova distribuição. Reabra a página, entre em **Camadas & Satélites** e confira a ausência do controle e de requisições a `/api/v1/risk/*` na aba de rede. As variáveis `VITE_*` são públicas e entram nos arquivos distribuídos durante a compilação.
+
 ### Risco Futuro no mapa
 
 No modo `risk-rehearsal`, abra **Camadas & Satélites**, ligue **Risco Futuro** e volte ao mapa. Abra **Risco Futuro · 24 h** e mova **Horizonte da previsão** por toque, mouse ou setas do teclado para escolher 24 h, 48 h ou 7 dias. A legenda mostra as quatro classes e as datas locais com fuso. Cada janela começa na emissão indicada. O controle **Evolução Temporal** continua filtrando as observações passadas.
 
-Para interpretar a previsão de uma área, selecione seu ponto no mapa ou escolha **Células visíveis → Ver célula**. O detalhe informa classe, validade, versão do modelo, ressalvas e fonte. A pontuação ordena o risco relativo, e a ocorrência de incêndio é incerta. **Fonte e limitações** reúne as informações da API e a licença. A grade acompanha o recorte do mapa tanto em Eventos quanto em Focos.
+Para interpretar a previsão de uma área, selecione seu ponto no mapa ou escolha **Células visíveis → Ver célula**. Pelo teclado, use **Tab** para alcançar a lista, as setas para escolher uma célula, **Tab** e **Enter** para abrir o detalhe e **Esc** para voltar ao controle de risco. O detalhe informa classe, validade, versão do modelo, ressalvas e fonte. A pontuação ordena o risco relativo, e a ocorrência de incêndio é incerta. **Fonte e limitações** reúne as informações da API e a licença. A grade acompanha o recorte do mapa tanto em Eventos quanto em Focos.
 
 Em **Consultar histórico**, confirme o identificador sugerido ou informe o de outra emissão pública e escolha **Abrir histórico**. O mapa identifica o modo histórico e usa a emissão escolhida nos três horizontes. **Voltar à previsão atual** consulta a publicação vigente. Quando uma publicação é retirada, as células correntes saem do mapa e o histórico depende dessa escolha explícita.
 

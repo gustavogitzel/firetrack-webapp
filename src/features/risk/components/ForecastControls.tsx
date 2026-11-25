@@ -150,6 +150,7 @@ export function ForecastControls({ horizon, onHorizonChange, historicalRunId, su
         </button>
         <div id={`${id}-status`} role="status" aria-live="polite" className="space-y-1 px-3 text-[11px] leading-relaxed">
           <span className="sr-only">{historical ? 'Modo histórico' : 'Modo atual'} · {horizonText}</span>
+          {import.meta.env.MODE === 'risk-rehearsal' && <p className="pb-2 text-violet-200">Ensaio com dados sintéticos</p>}
           {notice && <p className="pb-2 text-violet-200">{notice}</p>}
           {message && <p className="pb-2 text-white/85">{message}</p>}
         </div>

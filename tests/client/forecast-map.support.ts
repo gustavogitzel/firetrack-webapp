@@ -23,7 +23,7 @@ const hotspot = {
   },
 };
 
-export async function isolateBasemapAndTelemetry(page: Page) {
+export async function isolateBasemapAndTelemetry(page: Page, sqlObservations = false) {
   const detailRequests: string[] = [];
   await page.context().route('**/*', async route => {
     const url = new URL(route.request().url());
@@ -42,6 +42,10 @@ export async function isolateBasemapAndTelemetry(page: Page) {
     }
     if (url.hostname !== '127.0.0.1') return route.abort();
     if (!url.pathname.startsWith('/api/v1/') || url.pathname.startsWith('/api/v1/risk/')) return route.continue();
+    if (sqlObservations && /^\/api\/v1\/(?:anomalies|fire-events)\//.test(url.pathname)) {
+      if (url.pathname.startsWith('/api/v1/fire-events/') && !url.pathname.endsWith('/current')) detailRequests.push(url.pathname);
+      return route.continue();
+    }
     if (url.pathname === '/api/v1/fire-events/current') return route.fulfill({ json: [event] });
     if (url.pathname === '/api/v1/anomalies/current') return route.fulfill({ json: { type: 'FeatureCollection', features: [hotspot] } });
     if (url.pathname === '/api/v1/anomalies/last-update') return route.fulfill({ json: { last_updated_at: when, sources: [] } });
