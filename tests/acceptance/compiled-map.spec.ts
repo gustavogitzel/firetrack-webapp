@@ -3,15 +3,14 @@ import { writeFile } from 'node:fs/promises';
 import type { RiskForecastCollection } from '../../src/features/risk/api/risk-reader';
 import { toggleForecast } from '../client/forecast-map.support';
 import {
-  focusStudyArea, forecastControls, forecastTrigger, openCompiledMap, recordObservationReads, recordRiskReads, visibleCells, type ReadTrace,
+  focusStudyArea, forecastControls, forecastTrigger, openCompiledMap, recordObservationReads, recordRiskReads, visibleCells,
+  positions, lastPage, expectStudyZoom, countPaintedMarkers, type Pixel,
 } from './compiled-map.support';
 
 const scenarios = {
   available: { runId: '9c58288b63809ceb6eb62e3d45798b29cf1dd63b4894c0f58a0b1ae853b7858c', clock: '2027-03-01T00:01:00Z' },
   withdrawn: { runId: '8852848fe0afd86a30d212bf0ea5c3494a6c7255d309a3e85fa45bd739ef8875', clock: '2027-03-03T12:01:00Z' },
 };
-type Trace = ReturnType<typeof recordRiskReads>;
-type Pixel = { x: number; y: number };
 
 async function setControls(page: Page, open: boolean) {
   const trigger = forecastTrigger(page);
@@ -23,67 +22,6 @@ async function expectList(page: Page, reference: RiskForecastCollection) {
     options.map(option => (option as HTMLOptionElement).value).filter(Boolean)),
   ).toEqual(reference.features.map(cell => cell.id));
   await expect(forecastControls(page).locator('time[datetime="' + reference.metadata.valid_to + '"]')).toBeVisible();
-}
-
-function viewport(read: ReadTrace) {
-  const bbox = new URL(read.path, read.origin).searchParams.get('bbox');
-  if (!bbox) throw new Error('Expected a forecast request scoped to the visible map');
-  return bbox.split(',').map(Number);
-}
-
-function lastPage(reads: ReadTrace[], horizon: number) {
-  return reads.findLast(row => row.ids && row.horizon === horizon);
-}
-
-async function expectStudyZoom(page: Page, trace: Trace, target: number, horizon: number) {
-  const canvas = page.locator('canvas.maplibregl-canvas');
-  await expect.poll(async () => {
-    const read = lastPage(await trace.since(), horizon);
-    if (!read || read.ids?.length !== 9) return null;
-    const [west, , east] = viewport(read);
-    if (Math.abs((east + west) / 2 - 0.0135) > 0.001) return null;
-    const box = (await canvas.boundingBox())!;
-    return Math.round(Math.log2(box.width * 360 / (512 * (east - west))));
-  }).toBe(target);
-}
-
-async function positions(page: Page, reference: RiskForecastCollection, read: ReadTrace) {
-  const box = (await page.locator('canvas.maplibregl-canvas').boundingBox())!;
-  const [west, south, east, north] = viewport(read);
-  const mercator = (lat: number) => Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360));
-  return reference.features.map(({ geometry }) => {
-    const ring = geometry.type === 'MultiPolygon' ? geometry.coordinates[0][0] : geometry.coordinates[0];
-    const x = ring.map(point => point[0]);
-    const y = ring.map(point => point[1]);
-    const longitude = (Math.max(...x) + Math.min(...x)) / 2;
-    const latitude = (Math.max(...y) + Math.min(...y)) / 2;
-    return {
-      x: Math.round(box.x + (longitude - west) / (east - west) * box.width),
-      y: Math.round(box.y + (mercator(north) - mercator(latitude)) / (mercator(north) - mercator(south)) * box.height),
-    };
-  });
-}
-
-async function countPaintedMarkers(page: Page, points: Pixel[]) {
-  const png = (await page.screenshot({ scale: 'css' })).toString('base64');
-  return page.evaluate(async ({ png, points }) => {
-    const image = new Image();
-    image.src = 'data:image/png;base64,' + png;
-    await image.decode();
-    const canvas = document.createElement('canvas');
-    canvas.width = image.width;
-    canvas.height = image.height;
-    const context = canvas.getContext('2d')!;
-    context.drawImage(image, 0, 0);
-    return points.filter(({ x, y }) => {
-      const { data } = context.getImageData(x - 9, y - 9, 19, 19);
-      let violet = 0;
-      for (let i = 0; i < data.length; i += 4) {
-        if (Math.abs(data[i] - 46) < 5 && Math.abs(data[i + 1] - 16) < 5 && Math.abs(data[i + 2] - 101) < 5) violet++;
-      }
-      return violet >= 12;
-    }).length;
-  }, { png, points });
 }
 
 async function capture(page: Page, info: TestInfo, name: string) {
