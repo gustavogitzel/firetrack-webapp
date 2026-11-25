@@ -1,0 +1,132 @@
+{
+  "attribution": {
+    "license": "CC BY 4.0",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "name": "Open-Meteo",
+    "url": "https://open-meteo.com/"
+  },
+  "coverage": {
+    "complete": true,
+    "expected_cells": 9,
+    "horizons": [
+      {
+        "cells": 9,
+        "horizon_hours": 24
+      },
+      {
+        "cells": 9,
+        "horizon_hours": 48
+      },
+      {
+        "cells": 9,
+        "horizon_hours": 168
+      }
+    ]
+  },
+  "deployment_scope": "SYNTHETIC-P5307-native-nine-cell-study",
+  "eligible_for_current": true,
+  "finished_at": "2027-03-01T00:01:00Z",
+  "freshness": {
+    "age_seconds": 60.0,
+    "expires_at": "2027-03-02T00:00:00Z",
+    "next_expected_update": "2027-03-01T12:00:00Z",
+    "state": "fresh"
+  },
+  "grid_version": "770f2f8c336a0e60ed7417b6472350f0d21aead41d92a6509c30fc5e045cf554",
+  "historical": true,
+  "horizon_hours": 24,
+  "limitations": [
+    "O score ordena o risco e não representa uma probabilidade calibrada.",
+    "A previsão por célula não confirma a ocorrência de incêndio em campo."
+  ],
+  "profile_version": "SYNTHETIC-P5307-native-deployment-v1",
+  "provenance": {
+    "feature_semantics_sha256": "a75cab66934481ce56d0ab547b83d6fc2f3250d413b8132cba58e7ba30fec846",
+    "input_snapshots": [
+      {
+        "manifest_sha256": "8905059c6b836c5faf38a506e1b647bb1b9a4798ea4c5629d884494947b17bf0",
+        "snapshot_id": "1c88ad3431439437098e3c1648857939125e789c492fc18cdee990e3b47a55ff"
+      }
+    ],
+    "models": [
+      {
+        "horizon_hours": 24,
+        "model_version": "a23c03adf2abe2852114dde7aea29c41ddd0ae3e0352721ec93d6093ce82595a",
+        "release_revision": 1,
+        "score_kind": "ranking_score"
+      },
+      {
+        "horizon_hours": 48,
+        "model_version": "ba410fb5f5f8cf0fc54e49518079b8c481afc23c816cb24efc6a79e4972995eb",
+        "release_revision": 1,
+        "score_kind": "ranking_score"
+      },
+      {
+        "horizon_hours": 168,
+        "model_version": "f0200475ec02017b01fbdc1add593c1a0681e345ad564247b45a427a5245b20f",
+        "release_revision": 1,
+        "score_kind": "ranking_score"
+      }
+    ],
+    "observation_cutoff_at": "2027-02-28T00:00:00Z",
+    "profile_sha256": "835b01983e6dae08d7c0937c4c627b7f7972dea14d387432598209f183f1a7d7",
+    "qualification": {
+      "protocol_sha256": "cac36d2673a34352810915afd163e934b88d14bdd7e1614e27410983b4ff4762",
+      "qualification_id": "SYNTHETIC-P5307-qualified-fixture-v1",
+      "report_sha256": "303c0a8779f63f153ee104fe2ad077e5667bdab18983bfbf09af395fba9960e7"
+    },
+    "runtime": {
+      "code_sha256": "a509b9bec0da6ac4045bcb0fe123ef113f53bbde567795e740789274116a775b",
+      "image_sha256": "5294d9969d835754e21e32a0ecf4b75eb0d3b4cfc18a0be9f055e3060c833755",
+      "lock_sha256": "d42e06067279216d409922ce321bb51d81939136d62ab83e0190bdf48c469518",
+      "runtime_sha256": "42c8a4a62dbfe40ba251e7873788fe03443a318469cb1ff9635fca7a4c6364fd"
+    },
+    "serving_semantics_sha256": "561a3769f4c918f41ff273156959e60149ea5d5de368f20509e3f8ed56bdbaf9"
+  },
+  "publication": {
+    "authority_reasons": [],
+    "is_current": true,
+    "superseded": false,
+    "withdrawn": false
+  },
+  "risk_issued_at": "2027-03-01T00:00:00Z",
+  "run_id": "4abea9c57eb30dec26449e4d2eb90015e98478f8ab7c98a44b1730b6d1713f30",
+  "status": "completed",
+  "valid_from": "2027-03-01T00:00:00Z",
+  "valid_to": "2027-03-02T00:00:00Z",
+  "validity": [
+    {
+      "freshness": {
+        "age_seconds": 60.0,
+        "expires_at": "2027-03-02T00:00:00Z",
+        "next_expected_update": "2027-03-01T12:00:00Z",
+        "state": "fresh"
+      },
+      "horizon_hours": 24,
+      "valid_from": "2027-03-01T00:00:00Z",
+      "valid_to": "2027-03-02T00:00:00Z"
+    },
+    {
+      "freshness": {
+        "age_seconds": 60.0,
+        "expires_at": "2027-03-02T00:00:00Z",
+        "next_expected_update": "2027-03-01T12:00:00Z",
+        "state": "fresh"
+      },
+      "horizon_hours": 48,
+      "valid_from": "2027-03-01T00:00:00Z",
+      "valid_to": "2027-03-03T00:00:00Z"
+    },
+    {
+      "freshness": {
+        "age_seconds": 60.0,
+        "expires_at": "2027-03-02T00:00:00Z",
+        "next_expected_update": "2027-03-01T12:00:00Z",
+        "state": "fresh"
+      },
+      "horizon_hours": 168,
+      "valid_from": "2027-03-01T00:00:00Z",
+      "valid_to": "2027-03-08T00:00:00Z"
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "error": {
+    "code": "release_withdrawn",
+    "message": "Previsão operacional indisponível.",
+    "next_expected_update": "2027-03-04T00:00:00Z"
+  }
+}

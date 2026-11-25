@@ -1,0 +1,520 @@
+{
+  "features": [
+    {
+      "geometry": {
+        "coordinates": [
+          [
+            [
+              [
+                8.983e-06,
+                0.008983153
+              ],
+              [
+                0.008983153,
+                0.008983153
+              ],
+              [
+                0.008983153,
+                8.983e-06
+              ],
+              [
+                8.983e-06,
+                8.983e-06
+              ],
+              [
+                8.983e-06,
+                0.008983153
+              ]
+            ]
+          ]
+        ],
+        "type": "MultiPolygon"
+      },
+      "id": "770f2f8c336a0e60ed7417b6472350f0d21aead41d92a6509c30fc5e045cf554:0:0",
+      "properties": {
+        "cell_id": "770f2f8c336a0e60ed7417b6472350f0d21aead41d92a6509c30fc5e045cf554:0:0",
+        "class_label": "critical",
+        "grid_version": "770f2f8c336a0e60ed7417b6472350f0d21aead41d92a6509c30fc5e045cf554",
+        "horizon_hours": 48,
+        "model_version": "ba410fb5f5f8cf0fc54e49518079b8c481afc23c816cb24efc6a79e4972995eb",
+        "quality": {
+          "flags": [],
+          "has_flags": false
+        },
+        "release_revision": 1,
+        "risk_class": "critical",
+        "risk_issued_at": "2027-03-01T00:00:00Z",
+        "score": 0.9810451262521855,
+        "score_kind": "ranking_score",
+        "valid_from": "2027-03-01T00:00:00Z",
+        "valid_to": "2027-03-03T00:00:00Z"
+      },
+      "type": "Feature"
+    },
+    {
+      "geometry": {
+        "coordinates": [
+          [
+            [
+              [
+                8.983e-06,
+                0.017966305
+              ],
+              [
+                0.008983153,
+                0.017966305
+              ],
+              [
+                0.008983153,
+                0.008983153
+              ],
+              [
+                8.983e-06,
+                0.008983153
+              ],
+              [
+                8.983e-06,
+                0.017966305
+              ]
+            ]
+          ]
+        ],
+        "type": "MultiPolygon"
+      },
+      "id": "770f2f8c336a0e60ed7417b6472350f0d21aead41d92a6509c30fc5e045cf554:0:1",
+      "properties": {
+        "cell_id": "770f2f8c336a0e60ed7417b6472350f0d21aead41d92a6509c30fc5e045cf554:0:1",
+        "class_label": "critical",
+        "grid_version": "770f2f8c336a0e60ed7417b6472350f0d21aead41d92a6509c30fc5e045cf554",
+        "horizon_hours": 48,
+        "model_version": "ba410fb5f5f8cf0fc54e49518079b8c481afc23c816cb24efc6a79e4972995eb",
+        "quality": {
+          "flags": [],
+          "has_flags": false
+        },
+        "release_revision": 1,
+        "risk_class": "critical",
+        "risk_issued_at": "2027-03-01T00:00:00Z",
+        "score": 0.9811601770697218,
+        "score_kind": "ranking_score",
+        "valid_from": "2027-03-01T00:00:00Z",
+        "valid_to": "2027-03-03T00:00:00Z"
+      },
+      "type": "Feature"
+    },
+    {
+      "geometry": {
+        "coordinates": [
+          [
+            [
+              [
+                8.983e-06,
+                0.026940474
+              ],
+              [
+                0.008983153,
+                0.026940474
+              ],
+              [
+                0.008983153,
+                0.017966305
+              ],
+              [
+                8.983e-06,
+                0.017966305
+              ],
+              [
+                8.983e-06,
+                0.026940474
+              ]
+            ]
+          ]
+        ],
+        "type": "MultiPolygon"
+      },
+      "id": "770f2f8c336a0e60ed7417b6472350f0d21aead41d92a6509c30fc5e045cf554:0:2",
+      "properties": {
+        "cell_id": "770f2f8c336a0e60ed7417b6472350f0d21aead41d92a6509c30fc5e045cf554:0:2",
+        "class_label": "critical",
+        "grid_version": "770f2f8c336a0e60ed7417b6472350f0d21aead41d92a6509c30fc5e045cf554",
+        "horizon_hours": 48,
+        "model_version": "ba410fb5f5f8cf0fc54e49518079b8c481afc23c816cb24efc6a79e4972995eb",
+        "quality": {
+          "flags": [],
+          "has_flags": false
+        },
+        "release_revision": 1,
+        "risk_class": "critical",
+        "risk_issued_at": "2027-03-01T00:00:00Z",
+        "score": 0.9812614474138955,
+        "score_kind": "ranking_score",
+        "valid_from": "2027-03-01T00:00:00Z",
+        "valid_to": "2027-03-03T00:00:00Z"
+      },
+      "type": "Feature"
+    },
+    {
+      "geometry": {
+        "coordinates": [
+          [
+            [
+              [
+                0.008983153,
+                0.008983153
+              ],
+              [
+                0.017966306,
+                0.008983153
+              ],
+              [
+                0.017966306,
+                8.983e-06
+              ],
+              [
+                0.008983153,
+                8.983e-06
+              ],
+              [
+                0.008983153,
+                0.008983153
+              ]
+            ]
+          ]
+        ],
+        "type": "MultiPolygon"
+      },
+      "id": "770f2f8c336a0e60ed7417b6472350f0d21aead41d92a6509c30fc5e045cf554:1:0",
+      "properties": {
+        "cell_id": "770f2f8c336a0e60ed7417b6472350f0d21aead41d92a6509c30fc5e045cf554:1:0",
+        "class_label": "critical",
+        "grid_version": "770f2f8c336a0e60ed7417b6472350f0d21aead41d92a6509c30fc5e045cf554",
+        "horizon_hours": 48,
+        "model_version": "ba410fb5f5f8cf0fc54e49518079b8c481afc23c816cb24efc6a79e4972995eb",
+        "quality": {
+          "flags": [],
+          "has_flags": false
+        },
+        "release_revision": 1,
+        "risk_class": "critical",
+        "risk_issued_at": "2027-03-01T00:00:00Z",
+        "score": 0.9813506315916839,
+        "score_kind": "ranking_score",
+        "valid_from": "2027-03-01T00:00:00Z",
+        "valid_to": "2027-03-03T00:00:00Z"
+      },
+      "type": "Feature"
+    },
+    {
+      "geometry": {
+        "coordinates": [
+          [
+            [
+              [
+                0.017966306,
+                0.017966305
+              ],
+              [
+                0.017966306,
+                0.008983153
+              ],
+              [
+                0.008983153,
+                0.008983153
+              ],
+              [
+                0.008983153,
+                0.017966305
+              ],
+              [
+                0.017966306,
+                0.017966305
+              ]
+            ]
+          ]
+        ],
+        "type": "MultiPolygon"
+      },
+      "id": "770f2f8c336a0e60ed7417b6472350f0d21aead41d92a6509c30fc5e045cf554:1:1",
+      "properties": {
+        "cell_id": "770f2f8c336a0e60ed7417b6472350f0d21aead41d92a6509c30fc5e045cf554:1:1",
+        "class_label": "critical",
+        "grid_version": "770f2f8c336a0e60ed7417b6472350f0d21aead41d92a6509c30fc5e045cf554",
+        "horizon_hours": 48,
+        "model_version": "ba410fb5f5f8cf0fc54e49518079b8c481afc23c816cb24efc6a79e4972995eb",
+        "quality": {
+          "flags": [],
+          "has_flags": false
+        },
+        "release_revision": 1,
+        "risk_class": "critical",
+        "risk_issued_at": "2027-03-01T00:00:00Z",
+        "score": 0.981429207501585,
+        "score_kind": "ranking_score",
+        "valid_from": "2027-03-01T00:00:00Z",
+        "valid_to": "2027-03-03T00:00:00Z"
+      },
+      "type": "Feature"
+    },
+    {
+      "geometry": {
+        "coordinates": [
+          [
+            [
+              [
+                0.017966306,
+                0.026940474
+              ],
+              [
+                0.017966306,
+                0.017966305
+              ],
+              [
+                0.008983153,
+                0.017966305
+              ],
+              [
+                0.008983153,
+                0.026940474
+              ],
+              [
+                0.017966306,
+                0.026940474
+              ]
+            ]
+          ]
+        ],
+        "type": "MultiPolygon"
+      },
+      "id": "770f2f8c336a0e60ed7417b6472350f0d21aead41d92a6509c30fc5e045cf554:1:2",
+      "properties": {
+        "cell_id": "770f2f8c336a0e60ed7417b6472350f0d21aead41d92a6509c30fc5e045cf554:1:2",
+        "class_label": "critical",
+        "grid_version": "770f2f8c336a0e60ed7417b6472350f0d21aead41d92a6509c30fc5e045cf554",
+        "horizon_hours": 48,
+        "model_version": "ba410fb5f5f8cf0fc54e49518079b8c481afc23c816cb24efc6a79e4972995eb",
+        "quality": {
+          "flags": [],
+          "has_flags": false
+        },
+        "release_revision": 1,
+        "risk_class": "critical",
+        "risk_issued_at": "2027-03-01T00:00:00Z",
+        "score": 0.9814984635633753,
+        "score_kind": "ranking_score",
+        "valid_from": "2027-03-01T00:00:00Z",
+        "valid_to": "2027-03-03T00:00:00Z"
+      },
+      "type": "Feature"
+    },
+    {
+      "geometry": {
+        "coordinates": [
+          [
+            [
+              [
+                0.017966306,
+                0.008983153
+              ],
+              [
+                0.026940475,
+                0.008983153
+              ],
+              [
+                0.026940475,
+                8.983e-06
+              ],
+              [
+                0.017966306,
+                8.983e-06
+              ],
+              [
+                0.017966306,
+                0.008983153
+              ]
+            ]
+          ]
+        ],
+        "type": "MultiPolygon"
+      },
+      "id": "770f2f8c336a0e60ed7417b6472350f0d21aead41d92a6509c30fc5e045cf554:2:0",
+      "properties": {
+        "cell_id": "770f2f8c336a0e60ed7417b6472350f0d21aead41d92a6509c30fc5e045cf554:2:0",
+        "class_label": "critical",
+        "grid_version": "770f2f8c336a0e60ed7417b6472350f0d21aead41d92a6509c30fc5e045cf554",
+        "horizon_hours": 48,
+        "model_version": "ba410fb5f5f8cf0fc54e49518079b8c481afc23c816cb24efc6a79e4972995eb",
+        "quality": {
+          "flags": [],
+          "has_flags": false
+        },
+        "release_revision": 1,
+        "risk_class": "critical",
+        "risk_issued_at": "2027-03-01T00:00:00Z",
+        "score": 0.9815595267210235,
+        "score_kind": "ranking_score",
+        "valid_from": "2027-03-01T00:00:00Z",
+        "valid_to": "2027-03-03T00:00:00Z"
+      },
+      "type": "Feature"
+    },
+    {
+      "geometry": {
+        "coordinates": [
+          [
+            [
+              [
+                0.017966306,
+                0.008983153
+              ],
+              [
+                0.017966306,
+                0.017966305
+              ],
+              [
+                0.026940475,
+                0.017966305
+              ],
+              [
+                0.026940475,
+                0.008983153
+              ],
+              [
+                0.017966306,
+                0.008983153
+              ]
+            ]
+          ]
+        ],
+        "type": "MultiPolygon"
+      },
+      "id": "770f2f8c336a0e60ed7417b6472350f0d21aead41d92a6509c30fc5e045cf554:2:1",
+      "properties": {
+        "cell_id": "770f2f8c336a0e60ed7417b6472350f0d21aead41d92a6509c30fc5e045cf554:2:1",
+        "class_label": "critical",
+        "grid_version": "770f2f8c336a0e60ed7417b6472350f0d21aead41d92a6509c30fc5e045cf554",
+        "horizon_hours": 48,
+        "model_version": "ba410fb5f5f8cf0fc54e49518079b8c481afc23c816cb24efc6a79e4972995eb",
+        "quality": {
+          "flags": [],
+          "has_flags": false
+        },
+        "release_revision": 1,
+        "risk_class": "critical",
+        "risk_issued_at": "2027-03-01T00:00:00Z",
+        "score": 0.9816133830008668,
+        "score_kind": "ranking_score",
+        "valid_from": "2027-03-01T00:00:00Z",
+        "valid_to": "2027-03-03T00:00:00Z"
+      },
+      "type": "Feature"
+    },
+    {
+      "geometry": {
+        "coordinates": [
+          [
+            [
+              [
+                0.017966306,
+                0.017966305
+              ],
+              [
+                0.017966306,
+                0.026940474
+              ],
+              [
+                0.026940475,
+                0.026940474
+              ],
+              [
+                0.026940475,
+                0.017966305
+              ],
+              [
+                0.017966306,
+                0.017966305
+              ]
+            ]
+          ]
+        ],
+        "type": "MultiPolygon"
+      },
+      "id": "770f2f8c336a0e60ed7417b6472350f0d21aead41d92a6509c30fc5e045cf554:2:2",
+      "properties": {
+        "cell_id": "770f2f8c336a0e60ed7417b6472350f0d21aead41d92a6509c30fc5e045cf554:2:2",
+        "class_label": "critical",
+        "grid_version": "770f2f8c336a0e60ed7417b6472350f0d21aead41d92a6509c30fc5e045cf554",
+        "horizon_hours": 48,
+        "model_version": "ba410fb5f5f8cf0fc54e49518079b8c481afc23c816cb24efc6a79e4972995eb",
+        "quality": {
+          "flags": [],
+          "has_flags": false
+        },
+        "release_revision": 1,
+        "risk_class": "critical",
+        "risk_issued_at": "2027-03-01T00:00:00Z",
+        "score": 0.9816608955443916,
+        "score_kind": "ranking_score",
+        "valid_from": "2027-03-01T00:00:00Z",
+        "valid_to": "2027-03-03T00:00:00Z"
+      },
+      "type": "Feature"
+    }
+  ],
+  "metadata": {
+    "attribution": {
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "name": "Open-Meteo",
+      "url": "https://open-meteo.com/"
+    },
+    "coverage": {
+      "complete": true,
+      "expected_cells": 9,
+      "horizons": [
+        {
+          "cells": 9,
+          "horizon_hours": 24
+        },
+        {
+          "cells": 9,
+          "horizon_hours": 48
+        },
+        {
+          "cells": 9,
+          "horizon_hours": 168
+        }
+      ]
+    },
+    "deployment_scope": "SYNTHETIC-P5307-native-nine-cell-study",
+    "freshness": {
+      "age_seconds": 60.0,
+      "expires_at": "2027-03-02T00:00:00Z",
+      "next_expected_update": "2027-03-01T12:00:00Z",
+      "state": "fresh"
+    },
+    "grid_version": "770f2f8c336a0e60ed7417b6472350f0d21aead41d92a6509c30fc5e045cf554",
+    "historical": false,
+    "horizon_hours": 48,
+    "limitations": [
+      "O score ordena o risco e não representa uma probabilidade calibrada.",
+      "A previsão por célula não confirma a ocorrência de incêndio em campo."
+    ],
+    "pagination": {
+      "limit": 100,
+      "next_cursor": null,
+      "returned": 9
+    },
+    "profile_version": "SYNTHETIC-P5307-native-deployment-v1",
+    "publication": {
+      "authority_reasons": [],
+      "is_current": true,
+      "superseded": false,
+      "withdrawn": false
+    },
+    "risk_issued_at": "2027-03-01T00:00:00Z",
+    "run_id": "4abea9c57eb30dec26449e4d2eb90015e98478f8ab7c98a44b1730b6d1713f30",
+    "valid_from": "2027-03-01T00:00:00Z",
+    "valid_to": "2027-03-03T00:00:00Z"
+  },
+  "type": "FeatureCollection"
+}

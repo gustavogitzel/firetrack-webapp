@@ -1,0 +1,123 @@
+{
+  "synthetic": true,
+  "archive": {
+    "file": "firetrack-p53-07-technical-20261117.zip",
+    "sha256": "1fcf10bd3247c0ea490503e731ede75a6bb9dd00c1e4f97851938e9f10fc526a",
+    "indexSha256": "2080c01900588ffb27e3bf08f2796dce3c4eae796dedb9977a4777f5087b48d4"
+  },
+  "sources": [
+    {
+      "file": "pilot-steps/native-http-00.json",
+      "sha256": "c99966909e957d6b79464dae6481810aef42ce5d3db46100545d85666c8d3f05",
+      "observedAt": "2026-11-17T20:23:03.178049+00:00",
+      "scenarioTime": "2027-03-01T00:01:00Z"
+    },
+    {
+      "file": "pilot-steps/http-final-retired.json",
+      "sha256": "fbf2f3c92bce989f774a6bb5dcaad27cd63606f74db81cf1b701fae5f2b5a761",
+      "observedAt": "2026-11-17T21:58:01.467693+00:00",
+      "scenarioTime": "2027-03-03T12:01:00Z"
+    }
+  ],
+  "cases": [
+    {
+      "id": "forecasts-24",
+      "source": "pilot-steps/native-http-00.json",
+      "observationIndex": 0,
+      "path": "/api/v1/risk/forecasts?horizon_hours=24",
+      "status": 200,
+      "contentType": "application/geo+json",
+      "cacheControl": "no-store",
+      "file": "forecasts-24.json",
+      "sha256": "8844e38618efc5f881d6194d95ca55c8e6d91f7f17ce7a48cc7cb5c67731824b"
+    },
+    {
+      "id": "forecasts-48",
+      "source": "pilot-steps/native-http-00.json",
+      "observationIndex": 1,
+      "path": "/api/v1/risk/forecasts?horizon_hours=48",
+      "status": 200,
+      "contentType": "application/geo+json",
+      "cacheControl": "no-store",
+      "file": "forecasts-48.json",
+      "sha256": "0f47adfe87b341bc5b16a3dc8c1cd5b0bae63674c5588ca0394d2f3dd755960a"
+    },
+    {
+      "id": "forecasts-168",
+      "source": "pilot-steps/native-http-00.json",
+      "observationIndex": 2,
+      "path": "/api/v1/risk/forecasts?horizon_hours=168",
+      "status": 200,
+      "contentType": "application/geo+json",
+      "cacheControl": "no-store",
+      "file": "forecasts-168.json",
+      "sha256": "bbbf0edc105eedc16ad9c014667339f0dad7e089c5849ec9e85914951e1b095c"
+    },
+    {
+      "id": "status-current",
+      "source": "pilot-steps/native-http-00.json",
+      "observationIndex": 3,
+      "path": "/api/v1/risk/status",
+      "status": 200,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "file": "status-current.json",
+      "sha256": "e64469242fa04634faa5b51bf4cc2e8c98f88c04d04fe2721db77aca56626697"
+    },
+    {
+      "id": "run-current",
+      "source": "pilot-steps/native-http-00.json",
+      "observationIndex": 4,
+      "path": "/api/v1/risk/runs/4abea9c57eb30dec26449e4d2eb90015e98478f8ab7c98a44b1730b6d1713f30",
+      "status": 200,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "file": "run-current.json",
+      "sha256": "992a0978983625982f52c7a27c62883d680880273f882021be6a0017d86b132a"
+    },
+    {
+      "id": "forecasts-unavailable",
+      "source": "pilot-steps/http-final-retired.json",
+      "observationIndex": 0,
+      "path": "/api/v1/risk/forecasts?horizon_hours=24",
+      "status": 503,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "file": "forecasts-unavailable.json",
+      "sha256": "803c2a6dc1fb963dfe8576a7860750b3c8b33476b5124ff88d19444b6b86f3c2"
+    },
+    {
+      "id": "status-unavailable",
+      "source": "pilot-steps/http-final-retired.json",
+      "observationIndex": 3,
+      "path": "/api/v1/risk/status",
+      "status": 200,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "file": "status-unavailable.json",
+      "sha256": "9111ad05e82600160e46bfe18273f455b0b0d4e2851ba9df743b285dee4caf96"
+    },
+    {
+      "id": "run-withdrawn",
+      "source": "pilot-steps/http-final-retired.json",
+      "observationIndex": 4,
+      "path": "/api/v1/risk/runs/8852848fe0afd86a30d212bf0ea5c3494a6c7255d309a3e85fa45bd739ef8875",
+      "status": 200,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "file": "run-withdrawn.json",
+      "sha256": "09122c223558b5f7379d94196b17a43a437551ebaf558ba64c942245b4930200"
+    },
+    {
+      "id": "forecasts-historical-24",
+      "source": "pilot-steps/http-final-retired.json",
+      "observationIndex": 5,
+      "path": "/api/v1/risk/forecasts?horizon_hours=24&run_id=8852848fe0afd86a30d212bf0ea5c3494a6c7255d309a3e85fa45bd739ef8875",
+      "status": 200,
+      "contentType": "application/geo+json",
+      "cacheControl": "no-store",
+      "file": "forecasts-historical-24.json",
+      "sha256": "6e67eb15f9096998b28a63b36e08f424ec6e3d485da4942337345fa09dd65d97"
+    }
+  ]
+}

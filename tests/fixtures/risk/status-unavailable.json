@@ -1,0 +1,67 @@
+{
+  "age_seconds": 60.0,
+  "available": false,
+  "coverage": {
+    "complete": true,
+    "expected_cells": 9,
+    "horizons": [
+      {
+        "cells": 9,
+        "horizon_hours": 24
+      },
+      {
+        "cells": 9,
+        "horizon_hours": 48
+      },
+      {
+        "cells": 9,
+        "horizon_hours": 168
+      }
+    ]
+  },
+  "deployment_scope": "SYNTHETIC-P5307-native-nine-cell-study",
+  "freshness": {
+    "age_seconds": 60.0,
+    "expires_at": "2027-03-04T12:00:00Z",
+    "next_expected_update": "2027-03-04T00:00:00Z",
+    "state": "fresh"
+  },
+  "last_failure": null,
+  "last_success": {
+    "coverage": {
+      "complete": true,
+      "expected_cells": 9,
+      "horizons": [
+        {
+          "cells": 9,
+          "horizon_hours": 24
+        },
+        {
+          "cells": 9,
+          "horizon_hours": 48
+        },
+        {
+          "cells": 9,
+          "horizon_hours": 168
+        }
+      ]
+    },
+    "finished_at": "2027-03-03T12:01:00Z",
+    "freshness": {
+      "age_seconds": 60.0,
+      "expires_at": "2027-03-04T12:00:00Z",
+      "next_expected_update": "2027-03-04T00:00:00Z",
+      "state": "fresh"
+    },
+    "profile_version": "SYNTHETIC-P5307-native-deployment-v1",
+    "run_id": "8852848fe0afd86a30d212bf0ea5c3494a6c7255d309a3e85fa45bd739ef8875",
+    "slot": "2027-03-03T12:00:00Z"
+  },
+  "next_expected_update": "2027-03-04T00:00:00Z",
+  "reason": "release_withdrawn",
+  "reasons": [
+    "release_withdrawn",
+    "model_not_approved"
+  ],
+  "slot": "2027-03-03T12:00:00Z"
+}

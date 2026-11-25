@@ -7,6 +7,8 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
+    "test": "playwright test tests/contracts",
+    "test:rehearsal": "playwright test tests/rehearsal",
     "preview": "vite preview"
   },
   "dependencies": {
@@ -25,6 +27,7 @@
     "zod": "^4.6.5"
   },
   "devDependencies": {
+    "@playwright/test": "1.65.1",
     "@tailwindcss/vite": "^4.3.3",
     "@tanstack/react-query-devtools": "^5.103.1",
     "@types/geojson": "^7946.0.16",
