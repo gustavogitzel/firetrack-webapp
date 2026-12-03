@@ -1,7 +1,8 @@
 import { atom } from 'jotai';
+import { env } from '@/core/config/env';
 import type { RiskHorizon } from '@/features/risk/schemas/risk.schema';
 
-export const enableRiskForecastAtom = atom(false);
+export const enableRiskForecastAtom = atom(env.VITE_RISK_FORECAST_ENABLED && env.VITE_LOCAL_NATIONAL_FORECAST);
 export const forecastHorizonAtom = atom<RiskHorizon>(24);
 export const historicalForecastRunAtom = atom<string | null>(null);
 

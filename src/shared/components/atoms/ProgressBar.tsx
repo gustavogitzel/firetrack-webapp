@@ -1,6 +1,6 @@
 interface ProgressBarProps {
   progress: number; // 0 to 100
-  color?: 'red' | 'sky' | 'amber' | 'emerald';
+  color?: 'red' | 'sky' | 'amber' | 'emerald' | 'violet';
   height?: 'sm' | 'md';
   className?: string;
 }
@@ -19,6 +19,7 @@ export function ProgressBar({
   }[height];
 
   const colorStyles = {
+    violet: 'from-violet-500 to-violet-300',
     red: 'from-red-600 to-red-400 shadow-[0_0_8px_rgba(239,68,68,0.5)]',
     sky: 'from-sky-600 to-sky-400 shadow-[0_0_8px_rgba(56,189,248,0.5)]',
     amber: 'from-amber-600 to-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.5)]',

@@ -46,6 +46,98 @@
   background: rgba(255, 255, 255, 0.2);
 }
 
+.forecast-menu {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: max-content minmax(0, 1fr);
+  align-content: start;
+  transition: grid-template-rows 220ms ease-in-out;
+}
+
+.forecast-menu[data-expanded="false"] {
+  grid-template-rows: max-content minmax(0, 0fr);
+}
+
+.forecast-menu::before {
+  content: "";
+  grid-area: 1 / 1;
+  width: calc(18rem - 2px);
+  height: 0;
+  transition: width 220ms ease-in-out;
+}
+
+.forecast-menu[data-expanded="false"]::before {
+  width: 0;
+}
+
+.forecast-menu > header {
+  grid-area: 1 / 1;
+}
+
+.forecast-menu-body {
+  contain: inline-size;
+}
+
+.forecast-menu-body,
+.forecast-menu-action {
+  transition: opacity 160ms ease-out, visibility 0s;
+}
+
+.forecast-menu[data-expanded="false"] :is(.forecast-menu-body, .forecast-menu-action) {
+  visibility: hidden;
+  opacity: 0;
+  transition-delay: 0s, 160ms;
+}
+
+.forecast-disclosure {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.forecast-disclosure[data-expanded="false"] {
+  grid-template-rows: minmax(0, 0fr);
+  opacity: 0;
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .forecast-disclosure {
+    transition: grid-template-rows 220ms ease-in-out, opacity 160ms ease, visibility 0s;
+  }
+  .forecast-disclosure[data-expanded="false"] { transition-delay: 0s, 0s, 220ms; }
+  .forecast-drawer[data-state="open"] { animation: forecast-drawer-enter 220ms ease-out; }
+  .forecast-drawer[data-state="closed"] { animation: forecast-drawer-exit 200ms ease-in; }
+  .forecast-drawer-backdrop[data-state="open"] { animation: forecast-backdrop 200ms ease-out; }
+  .forecast-drawer-backdrop[data-state="closed"] { animation: forecast-backdrop-exit 200ms ease-in; }
+}
+
+@keyframes forecast-drawer-enter {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+
+@keyframes forecast-drawer-exit {
+  from { transform: translateX(0); }
+  to { transform: translateX(100%); }
+}
+
+@keyframes forecast-backdrop {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes forecast-backdrop-exit {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .forecast-menu,
+  .forecast-menu::before,
+  .forecast-menu :is(.forecast-menu-body, .forecast-menu-action) {
+    transition: none;
+  }
+}
+
 /* Map popups: drop MapLibre default white card and tip */
 .firetrack-popup .maplibregl-popup-content {
   background: transparent;

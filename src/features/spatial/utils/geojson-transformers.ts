@@ -6,7 +6,7 @@ import type { FireEventSummary } from '@/features/telemetry/schemas/telemetry.sc
  */
 export function toGeoJsonFeatureCollection(
   events: FireEventSummary[],
-): GeoJSON.FeatureCollection {
+): GeoJSON.FeatureCollection<GeoJSON.Point> {
   return {
     type: 'FeatureCollection',
     features: events.map((event) => ({

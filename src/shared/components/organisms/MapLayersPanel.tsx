@@ -137,7 +137,9 @@ export function MapLayersPanel() {
                 <span>
                   <span className="text-sm font-bold text-white block">Risco Futuro</span>
                   <span className="text-xs text-white/50 block mt-0.5">
-                    Previsão por célula. Selecione um ponto para consultar a área.
+                    {env.VITE_LOCAL_NATIONAL_FORECAST
+                      ? 'Cada ponto roxo indica um alerta previsto. Selecione-o para consultar a célula.'
+                      : 'Previsão por célula. Selecione um ponto para consultar a área.'}
                   </span>
                 </span>
                 <input
@@ -161,10 +163,13 @@ export function MapLayersPanel() {
                   Clusterizar Focos (Zoom)
                 </span>
                 <span className="text-xs text-white/40 block mt-0.5">
-                  Agrupa focos próximos dinamicamente conforme o zoom do mapa.
+                  {env.VITE_LOCAL_NATIONAL_FORECAST
+                    ? 'Agrupa eventos observados e alertas previstos separadamente conforme o zoom.'
+                    : 'Agrupa focos próximos dinamicamente conforme o zoom do mapa.'}
                 </span>
               </div>
               <button
+                role="switch" aria-label="Clusterizar Focos (Zoom)" aria-checked={enableClustering}
                 onClick={() => setEnableClustering(!enableClustering)}
                 className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
                   enableClustering ? 'bg-red-500' : 'bg-white/20'

@@ -1,9 +1,10 @@
-import Map, { Source, Layer, type MapLayerMouseEvent } from 'react-map-gl/maplibre';
+import Map, { Source, Layer, type MapLayerMouseEvent, type MapRef } from 'react-map-gl/maplibre';
 import * as maplibregl from 'maplibre-gl';
 import mapWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { useState, useCallback, useMemo, useEffect, useRef, useSyncExternalStore } from 'react';
 import { useAtom, useAtomValue } from 'jotai';
+import booleanPointInPolygon from '@turf/boolean-point-in-polygon';
 import { Loader2 } from 'lucide-react';
 import { MapContext } from '../hooks/useMapInstance';
 import { selectedEventIdAtom, mapFlyToTargetAtom } from '@/state/selection.atoms';
@@ -13,12 +14,14 @@ import {
   enableHeatmapAtom,
   enableRegionRiskMapAtom,
   mapDisplayModeAtom,
+  HOTSPOTS_MAX_HOURS,
   telemetryFiltersAtom,
 } from '@/state/filters.atoms';
 import { useFireEventsQuery } from '@/features/telemetry/api/useFireEventsQuery';
 import { useHotspotsQuery } from '@/features/telemetry/api/useHotspotsQuery';
+import { periodParams } from '@/features/telemetry/utils/period';
 import type { HotspotProperties } from '@/features/telemetry/schemas/telemetry.schema';
-import { HOTSPOT_SOURCE_COLORS } from '@/features/telemetry/utils/hotspot-labels';
+import { HOTSPOT_SOURCE_COLORS, HOTSPOT_SOURCE_LABELS } from '@/features/telemetry/utils/hotspot-labels';
 import { HotspotPopup } from '@/shared/components/molecules/HotspotPopup';
 import { toGeoJsonFeatureCollection } from '@/features/spatial/utils/geojson-transformers';
 import { toAdaptiveRiskGeoJson } from '@/features/spatial/utils/adaptive-risk-geojson';
@@ -36,6 +39,19 @@ import { TimelineScroller } from '@/shared/components/organisms/TimelineScroller
 import { useForecastMapLayer } from '../hooks/useForecastMapLayer';
 import { FORECAST_POINT_LAYER_ID, ForecastGridLayer, ForecastPointLayer } from '@/features/risk/components/ForecastLayers';
 import { ForecastControls } from '@/features/risk/components/ForecastControls';
+import { env } from '@/core/config/env';
+import { useLocalNationalForecast } from '@/features/risk/api/useLocalNationalForecast';
+import { LocalForecastSummary, LocalNationalControls, LocalNationalLayer, NATIONAL_ALERT_CLUSTER, NATIONAL_ALERT_POINT, NATIONAL_ALERT_SOURCE } from '@/features/risk/components/LocalNationalForecast';
+import { useNationalHistory, useNationalObservations, brasiliaToday } from '@/features/risk/api/useNationalHistory';
+import { formatNationalTime, historyTime } from '@/features/risk/utils/local-forecast-format';
+import { summarizeCellDetections } from '@/features/risk/utils/cell-detections';
+import { brazilStates } from '@/features/spatial/utils/brazil-states';
+import { ForecastStateExplorer } from '@/features/risk/components/ForecastStateExplorer';
+import { groupStateCells, type ExplorerCell } from '@/features/risk/utils/forecast-state-cells';
+import { NationalHistoryControls } from '@/features/risk/components/NationalHistoryControls';
+import { enableRiskForecastAtom } from '@/state/forecast.atoms';
+import { MapPointLayers } from './MapPointLayers';
+import { LocalForecastDetailPanel } from '@/features/risk/components/LocalForecastDetailPanel';
 import { ForecastCellDetail, ForecastCellPopup } from '@/shared/components/molecules/ForecastCellPopup';
 
 maplibregl.setWorkerUrl(mapWorkerUrl);
@@ -110,6 +126,7 @@ const TOPO_STYLE: any = {
 };
 
 const INITIAL_VIEW = { longitude: -52, latitude: -11, zoom: 4.5 };
+const BRAZIL_BOUNDS: [[number, number], [number, number]] = [[-74, -34], [-34, 6]];
 const OVERLAY_PADDING = { top: 90, bottom: 230, left: 60, right: 340 };
 const compactViewport = typeof window !== 'undefined' ? window.matchMedia('(max-width: 639px)') : null;
 
@@ -128,7 +145,28 @@ const MAP_STYLES: Record<string, any> = {
 
 export function MapPage() {
   const [mapInstance, setMapInstance] = useState<maplibregl.Map | null>(null);
+  const bindMap = useCallback((ref: MapRef | null) => setMapInstance(ref?.getMap() ?? null), []);
   const forecast = useForecastMapLayer(mapInstance);
+  const history = useNationalHistory(useAtomValue(enableRiskForecastAtom) && env.VITE_RISK_FORECAST_ENABLED && env.VITE_LOCAL_NATIONAL_FORECAST);
+  const national = useLocalNationalForecast(history.active ? history.picked : undefined);
+  const showNational = !!national.data && (!history.active || history.layer !== 'observed');
+  const [explorerUf, setExplorerUf] = useState('');
+  const [nationalSelection, setNationalSelection] = useState<{ run: string; uf: string; cellNo: number; detail: boolean } | null>(null);
+  const nationalDetailsButton = useRef<HTMLButtonElement>(null);
+  const drawerTrigger = useRef<HTMLButtonElement>(null);
+  const nationalRun = national.data?.metadata.run_id;
+  useEffect(() => {
+    setNationalSelection(previous => previous?.run === nationalRun ? previous : null);
+  }, [nationalRun]);
+  const activeNationalCell = showNational && nationalSelection?.run === national.data?.metadata.run_id
+    ? national.data?.features.find(({ properties: p }) => p.uf === nationalSelection?.uf && p.cell_no === nationalSelection?.cellNo) : undefined;
+  const observations = useNationalObservations(history, national.data?.metadata, !!activeNationalCell);
+  const [forecastLongitude, forecastLatitude] = activeNationalCell?.properties.marker.coordinates ?? [];
+  useEffect(() => {
+    if (mapInstance && forecastLongitude !== undefined && forecastLatitude !== undefined) {
+      mapInstance.flyTo({ center: [forecastLongitude, forecastLatitude], zoom: Math.max(8, mapInstance.getZoom()), duration: 650 });
+    }
+  }, [mapInstance, forecastLongitude, forecastLatitude]);
   const compact = useSyncExternalStore(subscribeViewport, isCompact);
   const showDetailPanel = forecast.textSelection || compact;
   const forecastControlsButton = useRef<HTMLButtonElement>(null);
@@ -142,17 +180,136 @@ export function MapPage() {
   const [enableClustering] = useAtom(enableClusteringAtom);
   const [enableHeatmap] = useAtom(enableHeatmapAtom);
   const [enableRegionRiskMap] = useAtom(enableRegionRiskMapAtom);
-  const [displayMode] = useAtom(mapDisplayModeAtom);
+  const [liveDisplayMode] = useAtom(mapDisplayModeAtom);
+  const displayMode = history.active ? (history.layer === 'forecast' ? 'forecast' : 'hotspots') : liveDisplayMode;
   const [selectedHotspot, setSelectedHotspot] = useState<{
     longitude: number;
     latitude: number;
     properties: HotspotProperties;
+    fromExplorer?: boolean;
+    details?: boolean;
   } | null>(null);
 
-  const { data: fireEvents } = useFireEventsQuery();
-  const { data: hotspots } = useHotspotsQuery(displayMode === 'hotspots');
-
   const filters = useAtomValue(telemetryFiltersAtom);
+  const eventsQuery = useFireEventsQuery();
+  const fireEvents = eventsQuery.data;
+  const geojsonData = useMemo(() => fireEvents ? toGeoJsonFeatureCollection(fireEvents) : null, [fireEvents]);
+  const liveHotspots = useHotspotsQuery(!history.active && displayMode === 'hotspots');
+  const hotspots = history.active ? observations.data?.detections : liveHotspots.data;
+  const historicalHit = history.active && selectedHotspot
+    ? observations.data?.detections.features.find(f => f.properties.id === selectedHotspot.properties.id)?.properties : undefined;
+  const observedForecastCell = historicalHit && national.data?.features.find(({ properties: p }) =>
+    p.uf === historicalHit.uf && p.cell_no === historicalHit.cell_no);
+  const explorerForecast = selectedHotspot?.fromExplorer && showNational && historicalHit?.alert &&
+    (historicalHit.prospective || observations.data?.reconstructed) ? observedForecastCell : undefined;
+  const summaryCell = activeNationalCell ?? explorerForecast;
+  const livePoints = liveDisplayMode === 'events' ? geojsonData : liveHotspots.data;
+  const mapCount = useMemo(() => {
+    if (history.active || !summaryCell || !livePoints) return null;
+    return livePoints.features.reduce((sum, point) =>
+      sum + Number(booleanPointInPolygon(point.geometry.coordinates, summaryCell.geometry)), 0);
+  }, [history.active, summaryCell, livePoints]);
+  let mapActivityLabel: string | undefined;
+  if (!history.active && summaryCell) {
+    const events = liveDisplayMode === 'events';
+    if (mapCount === null) {
+      const error = events ? eventsQuery.isError : liveHotspots.isError;
+      mapActivityLabel = error ? 'Contagem do mapa indisponível' : 'Consultando pontos do mapa…';
+    } else {
+      const period = periodParams(filters, events ? Infinity : HOTSPOTS_MAX_HOURS);
+      const windowLabel = period.hours != null ? 'últimas ' + period.hours + ' h'
+        : historyTime(period.start_time) + ' a ' + historyTime(period.end_time);
+      const unit = events ? 'evento' : 'foco';
+      mapActivityLabel = mapCount.toLocaleString('pt-BR') + ' ' + unit + (mapCount === 1 ? '' : 's') + ' no mapa · ' + windowLabel;
+    }
+  }
+  const showObservation = !!historicalHit && !summaryCell;
+  const cellUf = activeNationalCell?.properties.uf ?? historicalHit?.uf;
+  const cellNo = activeNationalCell?.properties.cell_no ?? historicalHit?.cell_no;
+  const sourceFilter = history.active ? history.source : '';
+  const scope = showObservation ? 'observation' : history.active ? 'forecast' : 'live-forecast';
+  const cellDetections = useMemo(() =>
+    observations.data && cellUf && cellNo != null
+      ? summarizeCellDetections(observations.data, cellUf, cellNo, sourceFilter, scope) : undefined,
+    [observations.data, cellUf, cellNo, sourceFilter, scope]);
+  const detectionsLabel = cellDetections?.label ?? (observations.isError ? 'Detecções indisponíveis' : 'Consultando detecções…');
+  const setHotspotDetails = (details: boolean) => setSelectedHotspot(previous => previous && { ...previous, details });
+  function openCellDetails() {
+    drawerTrigger.current = document.activeElement instanceof HTMLButtonElement ? document.activeElement : nationalDetailsButton.current;
+    if (historicalHit) setHotspotDetails(true);
+    else setNationalSelection(previous => previous && { ...previous, detail: true });
+  }
+  const closeNationalSummary = () => { setNationalSelection(null); setSelectedHotspot(null); };
+  function openFireEvent(eventId: string) {
+    closeNationalSummary();
+    setSelectedEventId(eventId);
+  }
+  const nationalSummary = national.data && summaryCell && (
+    <LocalForecastSummary data={national.data} selected={summaryCell} detailsButton={nationalDetailsButton} detectionsLabel={detectionsLabel}
+      mapActivityLabel={mapActivityLabel} onDetails={openCellDetails}
+      onClose={closeNationalSummary} />
+  );
+  let historicalMatch: string | undefined;
+  if (historicalHit) {
+    if (historicalHit.cell_no === null) historicalMatch = 'Fora da grade de células';
+    else if (!history.picked) historicalMatch = historicalHit.uf + ' · célula ' + historicalHit.cell_no + ' · sem previsão arquivada';
+    else {
+      const result = historicalHit.prospective || observations.data?.reconstructed ? (historicalHit.alert ? 'com alerta' : 'sem alerta') : 'anterior ao cálculo';
+      historicalMatch = historicalHit.uf + ' · célula ' + historicalHit.cell_no + ' · ' + result;
+      if (historicalHit.alert && (historicalHit.prospective || observations.data?.reconstructed) && cellDetections)
+        historicalMatch += ' · ' + cellDetections.label;
+    }
+  }
+  useEffect(() => {
+    setSelectedHotspot(null);
+    setNationalSelection(null);
+    setSelectedEventId(null);
+  }, [history.active, history.day, history.picked, history.source, history.full, setSelectedEventId]);
+
+  const chooseState = useCallback((uf: string) => {
+    setExplorerUf(uf);
+    setSelectedHotspot(null);
+    setNationalSelection(null);
+    setSelectedEventId(null);
+    selectForecast(null);
+    if (!mapInstance) return;
+    const canvas = mapInstance.getContainer().getBoundingClientRect();
+    const menu = mapInstance.getContainer().parentElement?.querySelector('[data-forecast-controls]')?.getBoundingClientRect();
+    const padding = { top: 24, right: 24, bottom: 24, left: 24 };
+    if (menu && canvas.width >= 650) padding.left = Math.min(menu.right - canvas.left + 16, canvas.width * 0.42);
+    else if (menu) padding.top = Math.min(menu.bottom - canvas.top + 48, canvas.height * 0.55);
+    mapInstance.fitBounds(brazilStates[uf]?.bounds ?? BRAZIL_BOUNDS, { padding, duration: 650 });
+  }, [mapInstance, selectForecast, setSelectedEventId]);
+
+  const chooseNational = useCallback((uf: string, cellNo: number) => {
+    if (!national.data) return;
+    setExplorerUf(uf);
+    setNationalSelection({ run: national.data.metadata.run_id, uf, cellNo, detail: false });
+    setSelectedHotspot(null);
+    setSelectedEventId(null);
+  }, [national.data, setSelectedEventId]);
+
+  const exploreDetections = history.active;
+  const stateCells = useMemo(() => groupStateCells(national.data, observations.data, exploreDetections),
+    [national.data, observations.data, exploreDetections]);
+  const linkedEvent = historicalHit
+    ? historicalHit.fire_event_id
+    : activeNationalCell && stateCells.get(activeNationalCell.properties.uf)?.get(activeNationalCell.properties.cell_no)?.detection?.properties.fire_event_id;
+  const openLinkedEvent = linkedEvent ? () => openFireEvent(linkedEvent) : undefined;
+  function chooseExplorerCell(cell: ExplorerCell) {
+    if (!cell.detection) {
+      chooseNational(explorerUf, cell.number);
+      return;
+    }
+    const { geometry, properties } = cell.detection;
+    const [longitude, latitude] = geometry.coordinates;
+    setNationalSelection(null);
+    setSelectedEventId(null);
+    setSelectedHotspot({ longitude, latitude, properties, fromExplorer: true });
+    const marker = showNational && cell.alert ? national.data?.features.find(({ properties: p }) => p.uf === explorerUf && p.cell_no === cell.number)?.properties.marker : undefined;
+    mapInstance?.flyTo({ center: marker?.coordinates ?? [longitude, latitude], zoom: Math.max(9, mapInstance.getZoom()), duration: 650 });
+  }
+
   const hasRegionFilter = Boolean(filters.state || filters.municipality || filters.biome);
   const regionKey = hasRegionFilter
     ? [filters.state, filters.municipality, filters.biome, displayMode].join('|')
@@ -160,7 +317,7 @@ export function MapPage() {
   const fittedRegionRef = useRef(regionKey);
 
   useEffect(() => {
-    if (!mapInstance || fittedRegionRef.current === regionKey) return;
+    if (history.active || !mapInstance || fittedRegionRef.current === regionKey) return;
 
     const points =
       displayMode === 'hotspots'
@@ -179,12 +336,7 @@ export function MapPage() {
     const bounds = new maplibregl.LngLatBounds(points[0], points[0]);
     points.forEach((point) => bounds.extend(point));
     mapInstance.fitBounds(bounds, { padding: OVERLAY_PADDING, maxZoom: 9, duration: 1200 });
-  }, [mapInstance, regionKey, hasRegionFilter, displayMode, hotspots, fireEvents]);
-
-  const geojsonData = useMemo(() => {
-    if (!fireEvents) return null;
-    return toGeoJsonFeatureCollection(fireEvents);
-  }, [fireEvents]);
+  }, [mapInstance, regionKey, hasRegionFilter, displayMode, hotspots, fireEvents, history.active]);
 
   const stateRiskGeoJson = useMemo(() => {
     if (!fireEvents) return null;
@@ -209,6 +361,15 @@ export function MapPage() {
 
   const handleMapClick = useCallback(
     (e: MapLayerMouseEvent) => {
+      const nationalHit = e.features?.find(f => f.source === NATIONAL_ALERT_SOURCE);
+      if (nationalHit?.layer.id === NATIONAL_ALERT_POINT) {
+        const { run_id, uf, cell_no } = nationalHit.properties;
+        if (run_id === nationalRun) {
+          selectForecast(null);
+          chooseNational(uf, cell_no);
+        }
+        return;
+      }
       const point = e.features?.find(feature => feature.layer.id === FORECAST_POINT_LAYER_ID);
       if (point) {
         const properties = point.properties;
@@ -221,26 +382,34 @@ export function MapPage() {
           });
           setSelectedHotspot(null);
           setSelectedEventId(null);
+          setNationalSelection(null);
         }
         return;
       }
       selectForecast(null);
-      if (!e.features || e.features.length === 0) return;
-
-      const feature = e.features[0];
+      setNationalSelection(null);
+      const feature = nationalHit ?? e.features?.[0];
+      if (!feature) return;
       const clusterId = feature.properties?.cluster_id;
 
       // Handle Cluster Click -> Zoom in
       if (clusterId !== undefined && mapInstance) {
-        const source: any = mapInstance.getSource(feature.source);
+        if (nationalHit) {
+          setSelectedEventId(null);
+          setSelectedHotspot(null);
+        }
+        const source = mapInstance.getSource<maplibregl.GeoJSONSource>(feature.source);
         if (source && typeof source.getClusterExpansionZoom === 'function') {
           source.getClusterExpansionZoom(clusterId).then((zoom: number) => {
+            if (mapInstance.getSource(feature.source) !== source) return;
             const geom = feature.geometry as GeoJSON.Point;
             mapInstance.easeTo({
               center: geom.coordinates as [number, number],
               zoom: zoom + 0.5,
               duration: 600,
             });
+          }).catch((error: Error) => {
+            if (mapInstance.getSource(feature.source) === source) mapInstance.fire(new maplibregl.ErrorEvent(error));
           });
         }
         return;
@@ -249,6 +418,7 @@ export function MapPage() {
       // Handle Hotspot Click -> Show detection popup
       if (feature.layer.id === 'hotspot-point') {
         const geom = feature.geometry as GeoJSON.Point;
+        if (brazilStates[feature.properties?.uf]) setExplorerUf(feature.properties.uf);
         setSelectedHotspot({
           longitude: geom.coordinates[0],
           latitude: geom.coordinates[1],
@@ -263,18 +433,26 @@ export function MapPage() {
         setSelectedEventId(eventId);
       }
     },
-    [mapInstance, setSelectedEventId, forecastMetadata, selectForecast],
+    [mapInstance, setSelectedEventId, forecastMetadata, selectForecast, nationalRun, chooseNational],
   );
 
   const interactiveLayerIds = useMemo(() => {
-    const ids = displayMode === 'hotspots' ? ['hotspot-clusters', 'hotspot-point'] : ['unclustered-fire-point'];
+    const ids = displayMode === 'hotspots' ? ['hotspot-clusters', 'hotspot-point'] : displayMode === 'events' ? ['unclustered-fire-point'] : [];
     if (displayMode === 'events' && enableClustering) {
       ids.push('fire-clusters');
     }
     if (forecast.data) ids.push(FORECAST_POINT_LAYER_ID);
+    if (showNational) {
+      ids.push(NATIONAL_ALERT_POINT);
+      if (enableClustering) ids.push(NATIONAL_ALERT_CLUSTER);
+    }
     return ids;
-  }, [enableClustering, displayMode, forecast.data]);
+  }, [enableClustering, displayMode, forecast.data, showNational]);
 
+  const explorer = <ForecastStateExplorer uf={explorerUf} cells={stateCells}
+    selected={activeNationalCell?.properties.cell_no ?? historicalHit?.cell_no} observed={exploreDetections}
+    pending={(national.pending && (!history.active || !!history.picked)) || (history.active && history.issues.isLoading) || (exploreDetections && observations.isLoading)}
+    onState={chooseState} onCell={chooseExplorerCell} onDetails={history.active ? openCellDetails : undefined} />;
   return (
     <MapContext.Provider value={mapInstance}>
       <div className="relative w-screen h-screen overflow-hidden bg-neutral-950 flex">
@@ -294,7 +472,12 @@ export function MapPage() {
           )}
 
           {/* Map Overlay HUD */}
-          <MapOverlay forecastStatus={forecast.enabled && (
+          <MapOverlay historical={history.active} forecastStatus={national.enabled ? (
+            history.active ? <NationalHistoryControls history={history} explorer={explorer} result={observations.data}
+              failed={observations.isError || (!!history.picked && !national.pending && !national.data)} /> :
+              <LocalNationalControls data={national.data} pending={national.pending} explorer={explorer}
+                openHistory={() => history.navigate(brasiliaToday())} />
+          ) : forecast.enabled && (
             <ForecastControls
               horizon={forecast.horizon} onHorizonChange={forecast.setHorizon}
               historicalRunId={forecast.historicalRunId} suggestedRunId={forecast.suggestedRunId}
@@ -309,7 +492,8 @@ export function MapPage() {
               }}
             />
           )} />
-          <TimelineScroller />
+          {!history.active && <TimelineScroller />}
+          {compact && nationalSummary && <div className="absolute inset-x-2 top-1/2 z-30 mx-auto w-fit max-w-[calc(100%-1rem)] -translate-y-1/2">{nationalSummary}</div>}
           {showDetailPanel && forecast.cell && forecast.metadata && (
             <div className="absolute inset-x-2 top-1/2 z-20 mx-auto w-fit max-w-[calc(100%-1rem)] -translate-y-1/2 sm:inset-x-auto sm:left-6">
               <ForecastCellDetail cell={forecast.cell} metadata={forecast.metadata} focusOnOpen
@@ -329,12 +513,22 @@ export function MapPage() {
           <AnalyticsPanel />
           <SyncControlPanel />
           <FireEventDetailPanel />
+          {(nationalSelection?.detail || selectedHotspot?.details) && summaryCell && national.data &&
+            <LocalForecastDetailPanel selected={summaryCell} metadata={national.data.metadata}
+              mapActivityLabel={mapActivityLabel}
+              comparison={observations.data} detections={cellDetections} detectionsLabel={detectionsLabel} returnFocus={drawerTrigger} onOpenLinkedEvent={openLinkedEvent}
+              onClose={() => explorerForecast ? setHotspotDetails(false) : setNationalSelection(previous => previous && { ...previous, detail: false })} />}
+          {selectedHotspot?.details && historicalHit && showObservation &&
+            <LocalForecastDetailPanel observation={historicalHit} selected={observedForecastCell} metadata={national.data?.metadata}
+              comparison={observations.data} detections={cellDetections} detectionsLabel={detectionsLabel} returnFocus={drawerTrigger} onOpenLinkedEvent={openLinkedEvent}
+              onClose={() => setHotspotDetails(false)} />}
           <StreetViewModal />
 
           {/* MapLibre GL Map */}
           <Map
+            ref={bindMap}
             mapLib={maplibregl as any}
-            initialViewState={{
+            initialViewState={env.VITE_LOCAL_NATIONAL_FORECAST ? { bounds: BRAZIL_BOUNDS, fitBoundsOptions: { padding: 45 } } : {
               ...INITIAL_VIEW,
               pitch: 0,
               bearing: 0,
@@ -344,7 +538,6 @@ export function MapPage() {
             dragPan={true}
             scrollZoom={true}
             onLoad={(e) => {
-              setMapInstance(e.target);
               try {
                 // Enable tile cache for smoother zooming
                 (e.target as any).setMaxTileCacheSize?.(150);
@@ -365,7 +558,7 @@ export function MapPage() {
             cursor="pointer"
           >
             {/* 0. Region Risk Choropleth Fill Layer (Green/Yellow/Orange/Red State Polygons) */}
-            {enableRegionRiskMap && stateRiskGeoJson && (
+            {!history.active && enableRegionRiskMap && stateRiskGeoJson && (
               <Source id="state-risk-polygons" type="geojson" data={stateRiskGeoJson}>
                 <Layer
                   id="state-risk-fill"
@@ -452,14 +645,15 @@ export function MapPage() {
               </Source>
             )}
 
-            {displayMode === 'hotspots' && selectedHotspot && (
+            {selectedHotspot && (history.active ? showObservation : displayMode === 'hotspots') && (
               <HotspotPopup
                 {...selectedHotspot}
+                properties={historicalHit ?? selectedHotspot.properties}
+                onObservationDetails={historicalHit ? openCellDetails : undefined} detailsButton={nationalDetailsButton}
+                comparisonLabel={historicalMatch} timeLabel={historicalHit && formatNationalTime(historicalHit.detected_at)}
+                sourceLabel={historicalHit?.sources.map(id => HOTSPOT_SOURCE_LABELS[id] ?? id).join(' e ')}
                 onClose={() => setSelectedHotspot(null)}
-                onOpenEvent={(eventId) => {
-                  setSelectedEventId(eventId);
-                  setSelectedHotspot(null);
-                }}
+                onOpenEvent={openFireEvent}
               />
             )}
 
@@ -520,96 +714,13 @@ export function MapPage() {
                   />
                 )}
 
-                {/* 2. Cluster Circles Layer */}
-                {enableClustering && (
-                  <Layer
-                    id="fire-clusters"
-                    type="circle"
-                    filter={['has', 'point_count']}
-                    paint={{
-                      'circle-color': [
-                        'step',
-                        ['get', 'point_count'],
-                        '#f97316', // Orange for small clusters (<5)
-                        5,
-                        '#ef4444', // Bright Red for medium clusters (5-20)
-                        20,
-                        '#b91c1c'  // Deep Red/Crimson for large clusters (>20)
-                      ],
-                      'circle-radius': [
-                        'step',
-                        ['get', 'point_count'],
-                        16,
-                        5,
-                        22,
-                        20,
-                        30
-                      ],
-                      'circle-stroke-width': 2,
-                      'circle-stroke-color': '#ffffff',
-                      'circle-opacity': enableHeatmap ? 0.4 : 0.9,
-                    }}
-                  />
-                )}
-
-                {/* 3. Cluster Count Text Layer */}
-                {enableClustering && (
-                  <Layer
-                    id="fire-cluster-count"
-                    type="symbol"
-                    filter={['has', 'point_count']}
-                    layout={{
-                      'text-field': '{point_count_abbreviated}',
-                      'text-size': 12,
-                      'text-allow-overlap': true,
-                    }}
-                    paint={{
-                      'text-color': '#ffffff',
-                    }}
-                  />
-                )}
-
-                {/* 4. Unclustered Point Outer Glow */}
-                <Layer
-                  id="unclustered-fire-glow"
-                  type="circle"
-                  filter={['!', ['has', 'point_count']]}
-                  paint={{
-                    'circle-color': '#ef4444',
-                    'circle-radius': [
-                      'interpolate',
-                      ['linear'],
-                      ['zoom'],
-                      4, 8,
-                      10, 24
-                    ],
-                    'circle-opacity': enableHeatmap ? 0.2 : 0.35,
-                    'circle-blur': 1,
-                  }}
-                />
-
-                {/* 5. Unclustered Point Core */}
-                <Layer
-                  id="unclustered-fire-point"
-                  type="circle"
-                  filter={['!', ['has', 'point_count']]}
-                  paint={{
-                    'circle-color': '#f87171',
-                    'circle-radius': [
-                      'interpolate',
-                      ['linear'],
-                      ['zoom'],
-                      4, 4,
-                      10, 8
-                    ],
-                    'circle-opacity': enableHeatmap ? 0.5 : 0.95,
-                    'circle-stroke-width': 1.5,
-                    'circle-stroke-color': '#ffffff',
-                  }}
-                />
+                <MapPointLayers kind="fire" source="fire-events" clustered={enableClustering} muted={enableHeatmap} />
               </Source>
             )}
             {forecast.data && <ForecastPointLayer data={forecast.data} />}
+            {showNational && national.data && <LocalNationalLayer data={national.data} selected={summaryCell} clustered={enableClustering}
+              popup={compact ? undefined : nationalSummary}
+              onClose={closeNationalSummary} />}
             {!showDetailPanel && forecast.cell && forecast.coordinates && forecast.metadata && (
               <ForecastCellPopup
                 cell={forecast.cell}

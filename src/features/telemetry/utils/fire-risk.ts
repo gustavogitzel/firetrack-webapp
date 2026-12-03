@@ -1,6 +1,14 @@
+export const fireRiskGrades = {
+  BAIXO: 1,
+  MODERADO: 2,
+  ALTO: 3,
+  'MUITO ALTO': 4,
+  CRÍTICO: 5,
+} as const;
+
 export interface FireRiskResult {
   fwiScore: number;
-  level: 'CRÍTICO' | 'MUITO ALTO' | 'ALTO' | 'MODERADO' | 'BAIXO';
+  level: keyof typeof fireRiskGrades;
   color: 'red' | 'orange' | 'amber' | 'emerald' | 'sky';
   description: string;
 }

@@ -7,7 +7,7 @@ import { LastUpdateBadge } from '../molecules/LastUpdateBadge';
 import { StatCard } from '../atoms/StatCard';
 import type { ReactNode } from 'react';
 
-export function MapOverlay({ forecastStatus }: { forecastStatus?: ReactNode }) {
+export function MapOverlay({ forecastStatus, historical = false }: { forecastStatus?: ReactNode; historical?: boolean }) {
   const { metrics, isFetching } = useDerivedMetrics();
 
   return (
@@ -16,20 +16,20 @@ export function MapOverlay({ forecastStatus }: { forecastStatus?: ReactNode }) {
       <div className={`flex justify-between items-start pointer-events-none ${forecastStatus ? 'max-sm:flex-col max-sm:gap-2' : ''}`}>
         {/* Left Side: Last database update (spinner while fetching) */}
         <div className="relative z-10 has-[[data-forecast-controls]]:z-20 pointer-events-none flex flex-col items-start gap-2 max-sm:max-w-full [&>*]:pointer-events-auto">
-          <LastUpdateBadge isFetching={isFetching} />
+          {!historical && <LastUpdateBadge isFetching={isFetching} />}
           {forecastStatus}
         </div>
 
         {/* Right Side: Display Mode, Time Window and Map Filters */}
-        <div className={`relative z-10 pointer-events-auto flex flex-col items-end gap-2 ${forecastStatus ? 'max-sm:items-start' : ''}`}>
+        {!historical && <div className={`relative z-10 pointer-events-auto flex flex-col items-end gap-2 ${forecastStatus ? 'max-sm:items-start' : ''}`}>
           <DisplayModeSelector />
           <TimeWindowSelector />
           <MapFiltersPanel />
-        </div>
+        </div>}
       </div>
 
       {/* Bottom Floating KPI Dashboard */}
-      <div className="relative z-10 pointer-events-auto max-w-sm w-full space-y-3">
+      {!historical && <div className="relative z-10 pointer-events-auto max-w-sm w-full space-y-3">
         <div className="p-4 rounded-[2rem] bg-black/50 backdrop-blur-2xl border border-white/10 shadow-2xl space-y-3">
           <div>
             <span className="text-[10px] font-extrabold uppercase tracking-widest text-white/50 block">
@@ -59,7 +59,7 @@ export function MapOverlay({ forecastStatus }: { forecastStatus?: ReactNode }) {
             />
           </div>
         </div>
-      </div>
+      </div>}
     </div>
   );
 }

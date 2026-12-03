@@ -7,6 +7,7 @@ interface StatCardProps {
   icon?: ReactNode;
   color?: 'red' | 'orange' | 'amber' | 'sky' | 'emerald' | 'neutral';
   subtitle?: string;
+  size?: 'compact' | 'regular';
   className?: string;
 }
 
@@ -17,6 +18,7 @@ export function StatCard({
   icon,
   color = 'neutral',
   subtitle,
+  size = 'compact',
   className = '',
 }: StatCardProps) {
   const colorStyles = {
@@ -31,7 +33,7 @@ export function StatCard({
   return (
     <div className={`p-3.5 rounded-2xl bg-white/[0.04] border border-white/10 backdrop-blur-xl shadow-lg flex flex-col gap-1.5 transition-all hover:bg-white/[0.07] ${className}`}>
       <div className="flex items-center justify-between">
-        <span className="text-[10px] font-extrabold uppercase tracking-widest text-white/50">
+        <span className={size === 'regular' ? 'text-sm font-semibold leading-snug text-white/80' : 'text-[10px] font-extrabold uppercase tracking-widest text-white/50'}>
           {label}
         </span>
         {icon && (
@@ -42,7 +44,7 @@ export function StatCard({
       </div>
 
       <div className="flex items-baseline gap-1.5 mt-0.5">
-        <span className="text-xl font-black text-white tracking-tight font-mono">
+        <span className={`font-black text-white tracking-tight font-mono ${size === 'regular' ? 'text-2xl' : 'text-xl'}`}>
           {value}
         </span>
         {unit && (
@@ -53,7 +55,7 @@ export function StatCard({
       </div>
 
       {subtitle && (
-        <span className="text-[10px] text-white/40 font-medium">
+        <span className={size === 'regular' ? 'text-sm text-white/65' : 'text-[10px] text-white/40 font-medium'}>
           {subtitle}
         </span>
       )}

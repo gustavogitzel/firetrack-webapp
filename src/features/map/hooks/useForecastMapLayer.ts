@@ -64,7 +64,7 @@ export function useForecastMapLayer(map: Map | null) {
   const [historicalRunId, changeRun] = useAtom(historicalForecastRunAtom);
   const [selection, select] = useAtom(selectedForecastCellAtom);
   const [head, setHead] = useState<{ id: string; changed: boolean } | null>(null);
-  const enabled = env.VITE_RISK_FORECAST_ENABLED && requested;
+  const enabled = env.VITE_RISK_FORECAST_ENABLED && !env.VITE_LOCAL_NATIONAL_FORECAST && requested;
   const bounds = useForecastBounds(enabled ? map : null);
   const historical = historicalRunId !== null;
   const runRead = useRiskRunQuery(historicalRunId, enabled);

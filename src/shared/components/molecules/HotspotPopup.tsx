@@ -1,4 +1,5 @@
 import { Popup } from 'react-map-gl/maplibre';
+import type { Ref } from 'react';
 import { ArrowRight, Clock, Leaf, MapPin, X } from 'lucide-react';
 import { SatelliteDetectionInfo } from '../atoms/SatelliteDetectionInfo';
 import type { HotspotProperties } from '@/features/telemetry/schemas/telemetry.schema';
@@ -13,11 +14,16 @@ interface HotspotPopupProps {
   longitude: number;
   latitude: number;
   properties: HotspotProperties;
+  sourceLabel?: string;
+  timeLabel?: string;
+  comparisonLabel?: string;
+  onObservationDetails?: () => void;
+  detailsButton?: Ref<HTMLButtonElement>;
   onClose: () => void;
   onOpenEvent: (eventId: string) => void;
 }
 
-export function HotspotPopup({ longitude, latitude, properties, onClose, onOpenEvent }: HotspotPopupProps) {
+export function HotspotPopup({ longitude, latitude, properties, onClose, onOpenEvent, onObservationDetails, detailsButton, sourceLabel, timeLabel, comparisonLabel }: HotspotPopupProps) {
   const color = HOTSPOT_SOURCE_COLORS[properties.source] ?? '#ffffff';
   const location = properties.municipality
     ? `${properties.municipality}${properties.state ? ` (${properties.state})` : ''}`
@@ -45,7 +51,7 @@ export function HotspotPopup({ longitude, latitude, properties, onClose, onOpenE
               style={{ backgroundColor: color, boxShadow: `0 0 8px ${color}` }}
             />
             <span className="text-xs font-extrabold tracking-wide">
-              {HOTSPOT_SOURCE_LABELS[properties.source] ?? properties.source}
+              {sourceLabel ?? HOTSPOT_SOURCE_LABELS[properties.source] ?? properties.source}
             </span>
             <span className="text-[10px] font-semibold text-white/50 truncate">{properties.satellite}</span>
           </div>
@@ -64,8 +70,9 @@ export function HotspotPopup({ longitude, latitude, properties, onClose, onOpenE
         <div className="px-3.5 py-3 space-y-2 text-[11px] text-white/70">
           <div className="flex items-center gap-2">
             <Clock className="w-3.5 h-3.5 text-white/40 shrink-0" />
-            <span>{formatDateTime(properties.detected_at)}</span>
+            <span>{timeLabel ?? formatDateTime(properties.detected_at)}</span>
           </div>
+          {comparisonLabel && <div className="rounded-lg bg-violet-500/10 px-2 py-1 text-xs font-semibold text-violet-200">{comparisonLabel}</div>}
           {location && (
             <div className="flex items-center gap-2">
               <MapPin className="w-3.5 h-3.5 text-white/40 shrink-0" />
@@ -103,6 +110,10 @@ export function HotspotPopup({ longitude, latitude, properties, onClose, onOpenE
           )}
         </div>
 
+        {onObservationDetails && <button ref={detailsButton} type="button" onClick={onObservationDetails}
+          className="flex min-h-10 w-full cursor-pointer items-center justify-center gap-1.5 border-t border-white/10 bg-white/5 px-3 py-2 text-xs font-bold text-white hover:bg-white/10">
+          Ver detalhes da detecção<ArrowRight aria-hidden className="size-3.5" />
+        </button>}
         {properties.fire_event_id && (
           <button
             onClick={() => onOpenEvent(properties.fire_event_id!)}
