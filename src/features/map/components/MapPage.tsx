@@ -50,7 +50,7 @@ import { ForecastStateExplorer } from '@/features/risk/components/ForecastStateE
 import { groupStateCells, type ExplorerCell } from '@/features/risk/utils/forecast-state-cells';
 import { NationalHistoryControls } from '@/features/risk/components/NationalHistoryControls';
 import { enableRiskForecastAtom } from '@/state/forecast.atoms';
-import { timelineActiveAtom } from '@/state/timeline.atoms';
+import { timelineActiveAtom, timelineForecastsAtom } from '@/state/timeline.atoms';
 import { MapPointLayers } from './MapPointLayers';
 import { TimelineMapLayer } from './TimelineMapLayer';
 import { LocalForecastDetailPanel } from '@/features/risk/components/LocalForecastDetailPanel';
@@ -152,6 +152,7 @@ export function MapPage() {
   const timelineActive = useAtomValue(timelineActiveAtom);
   const history = useNationalHistory(useAtomValue(enableRiskForecastAtom) && env.VITE_RISK_FORECAST_ENABLED && env.VITE_LOCAL_NATIONAL_FORECAST);
   const national = useLocalNationalForecast(history.active ? history.picked : undefined);
+  const forecastsRequested = useAtomValue(timelineForecastsAtom);
   const showNational = !timelineActive && !!national.data && (!history.active || history.layer !== 'observed');
   const [explorerUf, setExplorerUf] = useState('');
   const [nationalSelection, setNationalSelection] = useState<{ run: string; uf: string; cellNo: number; detail: boolean } | null>(null);
@@ -478,7 +479,8 @@ export function MapPage() {
           {/* Map Overlay HUD */}
           <MapOverlay
             historical={history.active}
-            timeline={!history.active ? <TimelineScroller /> : undefined}
+            playingTimeline={timelineActive}
+            timeline={!history.active ? <TimelineScroller forecastsAvailable={national.enabled} /> : undefined}
             forecastStatus={national.enabled ? (
             history.active ? <NationalHistoryControls history={history} explorer={explorer} result={observations.data}
               failed={observations.isError || (!!history.picked && !national.pending && !national.data)} /> :
@@ -663,7 +665,7 @@ export function MapPage() {
               />
             )}
 
-            {timelineActive && !history.active && <TimelineMapLayer mapInstance={mapInstance} />}
+            {timelineActive && !history.active && <TimelineMapLayer mapInstance={mapInstance} compare={national.enabled && forecastsRequested} />}
 
             {!timelineActive && displayMode === 'events' && geojsonData && (
               <Source

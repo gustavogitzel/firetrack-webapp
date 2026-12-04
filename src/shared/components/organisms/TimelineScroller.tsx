@@ -8,19 +8,21 @@ import {
   TIMELINE_TRAILS,
   timelineActiveAtom,
   timelineCursorStore,
+  timelineForecastsAtom,
   timelinePlayingAtom,
   timelineSpanDaysAtom,
   timelineSpeedAtom,
   timelineTrailFramesAtom,
 } from '@/state/timeline.atoms';
 import { useFireTimelineQuery } from '@/features/telemetry/api/useFireTimelineQuery';
+import { timelineDay, useForecastTimeline } from '@/features/risk/api/useForecastTimeline';
 import { formatDateRange } from '@/features/telemetry/utils/period';
 
 const dateFormatter = new Intl.DateTimeFormat('pt-BR', {
   day: '2-digit',
   month: 'short',
   year: 'numeric',
-  timeZone: 'UTC',
+  timeZone: 'America/Sao_Paulo',
 });
 
 const dateTimeFormatter = new Intl.DateTimeFormat('pt-BR', {
@@ -28,12 +30,12 @@ const dateTimeFormatter = new Intl.DateTimeFormat('pt-BR', {
   month: 'short',
   hour: '2-digit',
   minute: '2-digit',
-  timeZone: 'UTC',
+  timeZone: 'America/Sao_Paulo',
 });
 
 const monthFormatter = new Intl.DateTimeFormat('pt-BR', {
   month: 'short',
-  timeZone: 'UTC',
+  timeZone: 'America/Sao_Paulo',
 });
 
 function formatFrameTimestamp(tsSec: number, bucketHours: number): string {
@@ -41,8 +43,10 @@ function formatFrameTimestamp(tsSec: number, bucketHours: number): string {
   return bucketHours < 24 ? dateTimeFormatter.format(dt) : dateFormatter.format(dt);
 }
 
-export function TimelineScroller() {
+export function TimelineScroller({ forecastsAvailable = false }: { forecastsAvailable?: boolean }) {
   const [timelineActive, setTimelineActive] = useAtom(timelineActiveAtom);
+  const [requested, setRequested] = useAtom(timelineForecastsAtom);
+  const compare = timelineActive && forecastsAvailable && requested;
   const [spanDays, setSpanDays] = useAtom(timelineSpanDaysAtom);
   const [trailFrames, setTrailFrames] = useAtom(timelineTrailFramesAtom);
   const [speed, setSpeed] = useAtom(timelineSpeedAtom);
@@ -58,16 +62,13 @@ export function TimelineScroller() {
   );
 
   const { data, isFetching, isError } = useFireTimelineQuery(timelineActive);
+  const archive = useForecastTimeline(data, compare);
 
   const initializedDatasetRef = useRef<object | null>(null);
   useEffect(() => {
     if (!data || initializedDatasetRef.current === data) return;
     initializedDatasetRef.current = data;
-    if (isPlaying) {
-      timelineCursorStore.setFrame(0);
-    } else {
-      timelineCursorStore.setFrame(Math.max(0, data.frameCount - 1));
-    }
+    timelineCursorStore.setFrame(isPlaying ? 0 : data.frameCount - 1);
   }, [data, isPlaying]);
 
   useEffect(() => {
@@ -82,7 +83,7 @@ export function TimelineScroller() {
       lastTs = now;
       const current = timelineCursorStore.getFrame();
       let next = current + dt * framesPerSecond;
-      if (next >= data.frameCount - 1) {
+      if (next >= data.frameCount) {
         next = 0;
       }
       timelineCursorStore.setFrame(next);
@@ -96,6 +97,9 @@ export function TimelineScroller() {
   const maxFrame = data ? Math.max(0, data.frameCount - 1) : 100;
   const clampedFrame = Math.max(0, Math.min(cursorFrame, maxFrame));
   const activeIndex = Math.floor(clampedFrame);
+  const frame = data?.frames[activeIndex];
+  const runId = frame && archive.data?.days[timelineDay(frame.ts)];
+  const forecast = runId ? archive.data?.runs[runId] : undefined;
 
   const windowStats = useMemo(() => {
     if (!data || data.frames.length === 0) {
@@ -185,6 +189,7 @@ export function TimelineScroller() {
 
   const handleReturnLive = () => {
     setIsPlaying(false);
+    setRequested(false);
     setTimelineActive(false);
   };
 
@@ -221,7 +226,7 @@ export function TimelineScroller() {
             )}
           </div>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
             <div className="flex items-center bg-white/5 border border-white/10 rounded-xl p-0.5">
               {TIMELINE_SPANS.map((span) => {
                 const selected = timelineActive && !dateRange && spanDays === span.days;
@@ -264,6 +269,14 @@ export function TimelineScroller() {
               )}
             </button>
 
+            {forecastsAvailable && <button type="button" aria-pressed={compare}
+              title="Comparar previsões e detecções do mesmo dia em Brasília"
+              onClick={() => { setRequested(!compare); setTimelineActive(true); }}
+              className={`flex items-center gap-1 rounded-xl border px-2 py-1 text-[10px] font-bold cursor-pointer ${compare
+                ? 'bg-purple-500/30 border-purple-400/70 text-purple-100' : 'bg-purple-500/5 border-purple-400/30 text-purple-300'}`}>
+              <span className="h-2 w-2 rounded-full bg-purple-400" /> Previsões
+            </button>}
+
             {timelineActive && (
               <>
                 <button
@@ -281,7 +294,7 @@ export function TimelineScroller() {
                   className="px-2 py-1 rounded-xl bg-white/5 hover:bg-white/15 text-amber-300/90 hover:text-amber-200 border border-white/10 text-[10px] font-bold flex items-center gap-1 transition-colors cursor-pointer"
                 >
                   <Sparkles className="w-3 h-3" />
-                  <span>{trailFrames}d</span>
+                  <span>{data && data.bucketHours < 24 ? `${trailFrames * data.bucketHours}h` : `${trailFrames}d`}</span>
                 </button>
                 <button
                   type="button"
@@ -353,7 +366,7 @@ export function TimelineScroller() {
         </div>
 
         {timelineActive ? (
-          <div className="flex items-center justify-between text-[10px] font-mono text-white/50 px-1.5">
+          <div className="flex flex-wrap items-center justify-between gap-y-1 text-[10px] font-mono text-white/50 px-1.5">
             <div className="flex items-center gap-3 flex-1 justify-between mr-4">
               {tickLabels.map((tick) => (
                 <button
@@ -374,8 +387,12 @@ export function TimelineScroller() {
                 <span className="text-red-400">Erro ao carregar</span>
               ) : data ? (
                 <span>
-                  {windowStats.events.toLocaleString('pt-BR')} ev ·{' '}
-                  {windowStats.anomalies.toLocaleString('pt-BR')} focos
+                  {windowStats.events.toLocaleString('pt-BR')} ev · {windowStats.anomalies.toLocaleString('pt-BR')} focos
+                  {compare && <span className="ml-2 text-purple-300">
+                    {archive.isError ? 'Erro nas previsões' : !archive.data ? 'Carregando previsões…'
+                      : forecast ? `${forecast.points.length.toLocaleString('pt-BR')} alertas${forecast.reconstructed ? ' · histórico' : ''}`
+                        : 'Sem previsão arquivada'}
+                  </span>}
                 </span>
               ) : (
                 <span>Carregando série…</span>

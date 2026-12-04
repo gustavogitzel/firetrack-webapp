@@ -1,4 +1,5 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
+import { timelineDay, useForecastTimeline } from '@/features/risk/api/useForecastTimeline';
 import { Layer, Source } from 'react-map-gl/maplibre';
 import type * as maplibregl from 'maplibre-gl';
 import { useAtomValue } from 'jotai';
@@ -17,6 +18,8 @@ export const TIMELINE_SOURCE_ID = 'fire-timeline';
 const HEATMAP_LAYER_ID = 'fire-timeline-heatmap';
 const GLOW_LAYER_ID = 'fire-timeline-glow';
 const CORE_LAYER_ID = 'fire-timeline-core';
+const FORECAST_SOURCE_ID = 'forecast-timeline';
+const FORECAST_LAYER_ID = 'forecast-timeline-points';
 
 function buildWindowCollection(
   data: FireTimelineData,
@@ -95,9 +98,39 @@ function applyFadeExpressions(
 
 interface TimelineMapLayerProps {
   mapInstance: maplibregl.Map | null;
+  compare: boolean;
 }
 
-export function TimelineMapLayer({ mapInstance }: TimelineMapLayerProps) {
+function ForecastPoints({ data, map }: { data: FireTimelineData; map: maplibregl.Map | null }) {
+  const { data: archive } = useForecastTimeline(data, true);
+  const index = useSyncExternalStore(timelineCursorStore.subscribe, () => Math.floor(timelineCursorStore.getFrame()));
+  const frame = data.frames[Math.min(index, data.frameCount - 1)];
+  const run = frame && archive?.runs[archive.days[timelineDay(frame.ts)]];
+  const points = useMemo<GeoJSON.FeatureCollection<GeoJSON.Point>>(() => ({
+    type: 'FeatureCollection', features: (run?.points ?? []).map(coordinates => ({
+      type: 'Feature', geometry: { type: 'Point', coordinates }, properties: {},
+    })),
+  }), [run]);
+  useEffect(() => {
+    if (!map) return;
+    const orderLayers = () => {
+      if (!map.getLayer(FORECAST_LAYER_ID) || !map.getLayer(CORE_LAYER_ID)) return;
+      const order = map.getLayersOrder();
+      if (order.indexOf(FORECAST_LAYER_ID) < order.indexOf(CORE_LAYER_ID)) map.moveLayer(FORECAST_LAYER_ID);
+    };
+    orderLayers();
+    map.on('styledata', orderLayers);
+    return () => { map.off('styledata', orderLayers); };
+  }, [map]);
+  return <Source id={FORECAST_SOURCE_ID} type="geojson" data={points}>
+    <Layer id={FORECAST_LAYER_ID} type="circle" paint={{
+      'circle-radius': ['interpolate', ['linear'], ['zoom'], 3, 2.5, 8, 4.5],
+      'circle-color': '#a855f7', 'circle-opacity': 0.98,
+    }} />
+  </Source>;
+}
+
+export function TimelineMapLayer({ mapInstance, compare }: TimelineMapLayerProps) {
   const { data } = useFireTimelineQuery(true);
   const trailFrames = useAtomValue(timelineTrailFramesAtom);
   const lastRenderedHeadRef = useRef<number>(-1);
@@ -128,23 +161,24 @@ export function TimelineMapLayer({ mapInstance }: TimelineMapLayerProps) {
       applyFadeExpressions(mapInstance, cursorFrame, trailFrames);
     };
 
-    const scheduleSync = (cursorFrame: number) => {
+    const scheduleSync = () => {
       if (rafRef.current !== null) return;
       rafRef.current = requestAnimationFrame(() => {
         rafRef.current = null;
         syncMapToFrame(timelineCursorStore.getFrame());
       });
-      void cursorFrame;
     };
 
+    let renderedSource: maplibregl.GeoJSONSource | undefined;
     const renderInitial = () => {
+      const source = mapInstance.getSource<maplibregl.GeoJSONSource>(TIMELINE_SOURCE_ID);
+      if (!source || source === renderedSource) return;
+      renderedSource = source;
       lastRenderedHeadRef.current = -1;
       syncMapToFrame(timelineCursorStore.getFrame());
     };
 
-    if (mapInstance.isStyleLoaded()) {
-      renderInitial();
-    }
+    renderInitial();
     mapInstance.on('styledata', renderInitial);
 
     const unsubscribe = timelineCursorStore.subscribe(scheduleSync);
@@ -160,7 +194,7 @@ export function TimelineMapLayer({ mapInstance }: TimelineMapLayerProps) {
   }, [mapInstance, data, trailFrames]);
 
   return (
-    <Source id={TIMELINE_SOURCE_ID} type="geojson" data={EMPTY_COLLECTION}>
+    data && <><Source id={TIMELINE_SOURCE_ID} type="geojson" data={EMPTY_COLLECTION}>
       <Layer
         id={HEATMAP_LAYER_ID}
         type="heatmap"
@@ -233,7 +267,7 @@ export function TimelineMapLayer({ mapInstance }: TimelineMapLayerProps) {
           'circle-opacity': 0.9,
         }}
       />
-    </Source>
+    </Source>{compare && <ForecastPoints data={data} map={mapInstance} />}</>
   );
 }
 

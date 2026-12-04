@@ -19,6 +19,7 @@ export const TIMELINE_TRAILS: Array<{ label: string; frames: TimelineTrailFrames
 ];
 
 export const timelineActiveAtom = atom<boolean>(false);
+export const timelineForecastsAtom = atom(false);
 export const timelineSpanDaysAtom = atom<TimelineSpanDays>(365);
 export const timelineTrailFramesAtom = atom<TimelineTrailFrames>(3);
 export const timelineSpeedAtom = atom<TimelineSpeed>(2);

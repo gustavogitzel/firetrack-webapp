@@ -11,10 +11,12 @@ export function MapOverlay({
   forecastStatus,
   timeline,
   historical = false,
+  playingTimeline = false,
 }: {
   forecastStatus?: ReactNode;
   timeline?: ReactNode;
   historical?: boolean;
+  playingTimeline?: boolean;
 }) {
   const { metrics, isFetching } = useDerivedMetrics();
 
@@ -25,13 +27,13 @@ export function MapOverlay({
         {/* Left Side: Last database update (spinner while fetching) */}
         <div className="relative z-10 has-[[data-forecast-controls]]:z-20 pointer-events-none flex flex-col items-start gap-2 max-sm:max-w-full [&>*]:pointer-events-auto">
           {!historical && <LastUpdateBadge isFetching={isFetching} />}
-          {forecastStatus}
+          {(!playingTimeline || historical) && forecastStatus}
         </div>
 
         {/* Right Side: Display Mode, Time Window and Map Filters */}
         {!historical && <div className={`relative z-10 pointer-events-auto flex flex-col items-end gap-2 ${forecastStatus ? 'max-sm:items-start' : ''}`}>
-          <DisplayModeSelector />
-          <TimeWindowSelector />
+          {!playingTimeline && <DisplayModeSelector />}
+          {!playingTimeline && <TimeWindowSelector />}
           <MapFiltersPanel />
         </div>}
       </div>
@@ -39,7 +41,7 @@ export function MapOverlay({
       {/* Bottom Floating HUD: KPI Dashboard + Timeline */}
       {!historical && (
         <div className="relative z-10 pointer-events-none w-full flex flex-col lg:flex-row lg:items-end gap-3">
-          <div className="pointer-events-auto w-full sm:w-80 shrink-0 space-y-3">
+          {!playingTimeline && <div className="pointer-events-auto w-full sm:w-80 shrink-0 space-y-3">
             <div className="p-4 rounded-[2rem] bg-black/50 backdrop-blur-2xl border border-white/10 shadow-2xl space-y-3">
               <div>
                 <span className="text-[10px] font-extrabold uppercase tracking-widest text-white/50 block">
@@ -69,7 +71,7 @@ export function MapOverlay({
                 />
               </div>
             </div>
-          </div>
+          </div>}
 
           {timeline && (
             <div className="pointer-events-auto flex-1 min-w-0 flex lg:justify-center">

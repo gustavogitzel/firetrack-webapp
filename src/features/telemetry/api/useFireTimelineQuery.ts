@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { useAtomValue } from 'jotai';
 import { telemetryFiltersAtom } from '@/state/filters.atoms';
 import { timelineSpanDaysAtom } from '@/state/timeline.atoms';
@@ -91,8 +91,9 @@ export function useFireTimelineQuery(enabled: boolean) {
 
   const params = {
     days: filters.dateRange ? undefined : spanDays,
-    start_time: filters.dateRange ? `${filters.dateRange.start}T00:00:00Z` : undefined,
-    end_time: filters.dateRange ? `${filters.dateRange.end}T23:59:59Z` : undefined,
+    start_time: filters.dateRange ? `${filters.dateRange.start}T00:00:00-03:00` : undefined,
+    end_time: filters.dateRange ? `${filters.dateRange.end}T23:59:59-03:00` : undefined,
+    brasilia: 'true',
     state: filters.state ?? undefined,
     municipality: filters.municipality || undefined,
     biome: filters.biome ?? undefined,
@@ -101,14 +102,13 @@ export function useFireTimelineQuery(enabled: boolean) {
 
   return useQuery({
     queryKey: queryKeys.telemetry.timeline(params),
-    queryFn: async (): Promise<FireTimelineData> => {
+    queryFn: async ({ signal }): Promise<FireTimelineData> => {
       const response = await apiClient.get<RawFireTimelineResponse>('/api/v1/fire-events/timeline', {
-        params,
+        params, signal, timeout: 90_000,
       });
       return indexTimelineResponse(response.data);
     },
     enabled,
-    placeholderData: keepPreviousData,
     staleTime: 1000 * 60 * 5,
     gcTime: 1000 * 60 * 15,
     refetchOnWindowFocus: false,
