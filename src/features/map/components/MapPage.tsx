@@ -149,9 +149,10 @@ export function MapPage() {
   const [mapInstance, setMapInstance] = useState<maplibregl.Map | null>(null);
   const bindMap = useCallback((ref: MapRef | null) => setMapInstance(ref?.getMap() ?? null), []);
   const forecast = useForecastMapLayer(mapInstance);
+  const timelineActive = useAtomValue(timelineActiveAtom);
   const history = useNationalHistory(useAtomValue(enableRiskForecastAtom) && env.VITE_RISK_FORECAST_ENABLED && env.VITE_LOCAL_NATIONAL_FORECAST);
   const national = useLocalNationalForecast(history.active ? history.picked : undefined);
-  const showNational = !!national.data && (!history.active || history.layer !== 'observed');
+  const showNational = !timelineActive && !!national.data && (!history.active || history.layer !== 'observed');
   const [explorerUf, setExplorerUf] = useState('');
   const [nationalSelection, setNationalSelection] = useState<{ run: string; uf: string; cellNo: number; detail: boolean } | null>(null);
   const nationalDetailsButton = useRef<HTMLButtonElement>(null);
@@ -193,7 +194,6 @@ export function MapPage() {
   } | null>(null);
 
   const filters = useAtomValue(telemetryFiltersAtom);
-  const timelineActive = useAtomValue(timelineActiveAtom);
   const eventsQuery = useFireEventsQuery(!timelineActive);
   const fireEvents = eventsQuery.data;
   const geojsonData = useMemo(() => fireEvents ? toGeoJsonFeatureCollection(fireEvents) : null, [fireEvents]);
@@ -440,6 +440,7 @@ export function MapPage() {
   );
 
   const interactiveLayerIds = useMemo(() => {
+    if (timelineActive) return [];
     const ids = displayMode === 'hotspots' ? ['hotspot-clusters', 'hotspot-point'] : displayMode === 'events' ? ['unclustered-fire-point'] : [];
     if (displayMode === 'events' && enableClustering) {
       ids.push('fire-clusters');
@@ -450,7 +451,7 @@ export function MapPage() {
       if (enableClustering) ids.push(NATIONAL_ALERT_CLUSTER);
     }
     return ids;
-  }, [enableClustering, displayMode, forecast.data, showNational]);
+  }, [timelineActive, enableClustering, displayMode, forecast.data, showNational]);
 
   const explorer = <ForecastStateExplorer uf={explorerUf} cells={stateCells}
     selected={activeNationalCell?.properties.cell_no ?? historicalHit?.cell_no} observed={exploreDetections}
@@ -585,7 +586,7 @@ export function MapPage() {
               </Source>
             )}
 
-            {forecast.data && forecast.metadata && (
+            {!timelineActive && forecast.data && forecast.metadata && (
               <ForecastGridLayer data={forecast.data} selectedCellId={forecast.cell?.id} attribution={forecast.metadata.attribution} />
             )}
 
@@ -724,11 +725,11 @@ export function MapPage() {
                 <MapPointLayers kind="fire" source="fire-events" clustered={enableClustering} muted={enableHeatmap} />
               </Source>
             )}
-            {forecast.data && <ForecastPointLayer data={forecast.data} />}
+            {!timelineActive && forecast.data && <ForecastPointLayer data={forecast.data} />}
             {showNational && national.data && <LocalNationalLayer data={national.data} selected={summaryCell} clustered={enableClustering}
               popup={compact ? undefined : nationalSummary}
               onClose={closeNationalSummary} />}
-            {!showDetailPanel && forecast.cell && forecast.coordinates && forecast.metadata && (
+            {!timelineActive && !showDetailPanel && forecast.cell && forecast.coordinates && forecast.metadata && (
               <ForecastCellPopup
                 cell={forecast.cell}
                 coordinates={forecast.coordinates}
