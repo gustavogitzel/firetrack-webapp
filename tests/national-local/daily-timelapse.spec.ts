@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import type { NationalForecast } from '../../src/features/risk/api/useLocalNationalForecast';
+import type { Map as FireMap, GeoJSONSource } from 'maplibre-gl';
 
 const api = 'http://127.0.0.1:8000/api/v1';
 test.use({ baseURL: 'http://127.0.0.1:5173', channel: process.env.PLAYWRIGHT_CHANNEL,
@@ -70,4 +71,79 @@ test('a linha do tempo compara as detecções do dia com os alertas do históric
   await page.getByRole('button', { name: 'Ao vivo', exact: true }).click();
   await expect(toggle).toHaveAttribute('aria-pressed', 'false');
   expect(errors).toEqual([]);
+});
+
+test('o rastro roxo acompanha o cursor, o brilho e a janela das detecções', async ({ page }) => {
+  const first = Date.parse('2026-11-26T00:00:00-03:00') / 1000;
+  const frames = Array.from({ length: 16 }, (_, i) => [first + i * 21600, 1, 1]);
+  await page.route('**/fire-events/timeline?**', route => route.fulfill({ json: {
+    start_ts: first, end_ts: first + frames.length * 21600, bucket_hours: 6, grid_deg: 0.05,
+    frame_count: frames.length, total_events: 16, total_anomalies: 16, frames,
+    points: frames.flatMap((_, i) => [i, -53, -9, 1, 1]),
+  } }));
+  await page.route('**/national-24h/timeline?**', route => route.fulfill({ json: {
+    days: { '2026-11-27': 'a', '2026-11-28': 'b' },
+    runs: { a: { reconstructed: true, points: [[-53, -9], [-50, -7]] },
+      b: { reconstructed: true, points: [[-53, -9], [-51, -8]] } },
+  } }));
+  await page.goto('/');
+  const toggle = page.getByRole('button', { name: 'Previsões', exact: true });
+  await toggle.waitFor();
+  // Capture the actual MapLibre instance in the development app without a production test hook.
+  const map = await page.evaluateHandle(async () => {
+    const url = performance.getEntriesByType('resource').find(r => r.name.includes('/maplibre-gl/dist/maplibre-gl.mjs'))!.name;
+    const { Map } = await import(url) as typeof import('maplibre-gl');
+    const probe: { current?: FireMap } = {};
+    const add = Map.prototype.addLayer;
+    Map.prototype.addLayer = function (...args) {
+      if (args[0].id === 'fire-timeline-core') { probe.current = this; Map.prototype.addLayer = add; }
+      return add.apply(this, args);
+    };
+    return probe;
+  });
+  await toggle.click();
+  const slider = page.getByRole('slider', { name: /Posição na linha do tempo/ });
+  const trail = page.getByTitle('Persistência do rastro de fogo');
+  const ages = () => map.evaluate(async ({ current }) => {
+    const source = current?.getSource<GeoJSONSource>('forecast-timeline');
+    if (!source) return null;
+    const data = await source.getData() as GeoJSON.FeatureCollection;
+    return data.features.map(f => f.properties?.f);
+  });
+  await expect(slider).toHaveAttribute('max', '15');
+  await slider.fill('8.5');
+  await expect.poll(ages).toEqual([7, 7, 8, 8]);
+  const readPaints = () => map.evaluate(({ current: m }) => {
+    const properties = (prefix: string, core: string) => [
+      m!.getPaintProperty(core, 'circle-opacity'), m!.getPaintProperty(core, 'circle-radius'),
+      m!.getPaintProperty(prefix + '-glow', 'circle-opacity'), m!.getPaintProperty(prefix + '-glow', 'circle-blur'),
+      m!.getPaintProperty(prefix + '-heatmap', 'heatmap-weight'),
+    ];
+    return {
+      observed: properties('fire-timeline', 'fire-timeline-core'),
+      forecast: properties('forecast-timeline', 'forecast-timeline-points'),
+      color: m!.getPaintProperty('forecast-timeline-points', 'circle-color'),
+    };
+  });
+  await expect.poll(async () => JSON.stringify((await readPaints()).forecast[0])).toContain('8.5');
+  const paints = await readPaints();
+  expect(paints.forecast).toEqual(paints.observed);
+  expect(JSON.stringify(paints.color)).toContain('#a855f7');
+  await slider.fill('10');
+  await expect.poll(ages).toEqual([10, 10]);
+  await slider.fill('12');
+  await expect(page.getByText('Sem previsão arquivada no dia')).toBeVisible();
+  await expect.poll(ages).toEqual([11, 11]);
+  await slider.fill('14');
+  await expect.poll(ages).toEqual([]);
+  await trail.click(); // seven frames
+  await expect.poll(ages).toEqual([11, 11]);
+  await trail.click(); // one frame
+  await expect.poll(ages).toEqual([]);
+  await slider.fill('8');
+  await expect.poll(ages).toEqual([8, 8]);
+  await toggle.click();
+  await expect.poll(ages).toBeNull();
+  await toggle.click();
+  await expect.poll(ages).toEqual([8, 8]);
 });

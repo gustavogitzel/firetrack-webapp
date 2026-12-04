@@ -390,8 +390,8 @@ export function TimelineScroller({ forecastsAvailable = false }: { forecastsAvai
                   {windowStats.events.toLocaleString('pt-BR')} ev · {windowStats.anomalies.toLocaleString('pt-BR')} focos
                   {compare && <span className="ml-2 text-purple-300">
                     {archive.isError ? 'Erro nas previsões' : !archive.data ? 'Carregando previsões…'
-                      : forecast ? `${forecast.points.length.toLocaleString('pt-BR')} alertas${forecast.reconstructed ? ' · histórico' : ''}`
-                        : 'Sem previsão arquivada'}
+                      : forecast ? `${forecast.points.length.toLocaleString('pt-BR')} ${forecast.points.length === 1 ? 'alerta' : 'alertas'} no dia${forecast.reconstructed ? ' · histórico' : ''}`
+                        : 'Sem previsão arquivada no dia'}
                   </span>}
                 </span>
               ) : (

@@ -1,202 +1,118 @@
-import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 import { timelineDay, useForecastTimeline } from '@/features/risk/api/useForecastTimeline';
 import { Layer, Source } from 'react-map-gl/maplibre';
 import type * as maplibregl from 'maplibre-gl';
 import { useAtomValue } from 'jotai';
 import { useFireTimelineQuery, type FireTimelineData } from '@/features/telemetry/api/useFireTimelineQuery';
-import {
-  timelineCursorStore,
-  timelineTrailFramesAtom,
-} from '@/state/timeline.atoms';
+import { timelineCursorStore, timelineTrailFramesAtom } from '@/state/timeline.atoms';
 
+type Point = GeoJSON.Feature<GeoJSON.Point>;
+type FramePoints = (frame: number, head: number) => Point[];
 const EMPTY_COLLECTION: GeoJSON.FeatureCollection<GeoJSON.Point> = {
-  type: 'FeatureCollection',
-  features: [],
+  type: 'FeatureCollection', features: [],
 };
 
 export const TIMELINE_SOURCE_ID = 'fire-timeline';
-const HEATMAP_LAYER_ID = 'fire-timeline-heatmap';
-const GLOW_LAYER_ID = 'fire-timeline-glow';
-const CORE_LAYER_ID = 'fire-timeline-core';
-const FORECAST_SOURCE_ID = 'forecast-timeline';
-const FORECAST_LAYER_ID = 'forecast-timeline-points';
+const OBSERVED = {
+  source: TIMELINE_SOURCE_ID, heat: 'fire-timeline-heatmap', glow: 'fire-timeline-glow', core: 'fire-timeline-core',
+  colors: ['#fde047', '#fb923c', '#ef4444', '#7f1d1d'],
+  density: ['rgba(234, 88, 12, 0.35)', 'rgba(239, 68, 68, 0.6)', 'rgba(251, 146, 60, 0.8)', 'rgba(254, 240, 138, 0.92)'],
+};
+const FORECAST = {
+  source: 'forecast-timeline', heat: 'forecast-timeline-heatmap', glow: 'forecast-timeline-glow', core: 'forecast-timeline-points',
+  colors: ['#c084fc', '#a855f7', '#9333ea', '#581c87'],
+  density: ['rgba(109, 40, 217, 0.35)', 'rgba(147, 51, 234, 0.6)', 'rgba(168, 85, 247, 0.8)', 'rgba(216, 180, 254, 0.92)'],
+};
+const layerOrder = [OBSERVED.heat, FORECAST.heat, OBSERVED.glow, FORECAST.glow, OBSERVED.core, FORECAST.core];
 
-function buildWindowCollection(
-  data: FireTimelineData,
-  headFrame: number,
-  trailFrames: number,
-): GeoJSON.FeatureCollection<GeoJSON.Point> {
-  const clampedHead = Math.max(0, Math.min(headFrame, data.frameCount - 1));
-  const startFrame = Math.max(0, clampedHead - trailFrames + 1);
-  const features: GeoJSON.Feature<GeoJSON.Point>[] = [];
-
-  for (let frame = startFrame; frame <= clampedHead; frame++) {
-    const bucket = data.featuresByFrame[frame];
-    if (!bucket || bucket.length === 0) continue;
-    for (let i = 0; i < bucket.length; i++) {
-      features.push(bucket[i]);
+function orderTimelineLayers(map: maplibregl.Map) {
+  const order = [...map.getLayersOrder()];
+  if (!layerOrder.every(id => order.includes(id))) return;
+  for (let i = layerOrder.length - 2; i >= 0; i--) {
+    const id = layerOrder[i];
+    const next = layerOrder[i + 1];
+    if (order.indexOf(id) > order.indexOf(next)) {
+      map.moveLayer(id, next);
+      order.splice(order.indexOf(id), 1);
+      order.splice(order.indexOf(next), 0, id);
     }
   }
-
-  return {
-    type: 'FeatureCollection',
-    features,
-  };
 }
 
-function applyFadeExpressions(
-  map: maplibregl.Map,
-  cursorFrame: number,
-  trailFrames: number,
-) {
-  const maxAge = Math.max(1, trailFrames);
-  const ageExpr: maplibregl.ExpressionSpecification = [
-    'max',
-    0,
-    ['-', cursorFrame, ['get', 'f']],
-  ];
-
-  if (map.getLayer(CORE_LAYER_ID)) {
-    map.setPaintProperty(CORE_LAYER_ID, 'circle-opacity', [
-      'interpolate',
-      ['linear'],
-      ageExpr,
-      0,
-      0.95,
-      maxAge * 0.45,
-      0.65,
-      maxAge,
-      0.16,
-    ]);
-    map.setPaintProperty(CORE_LAYER_ID, 'circle-color', [
-      'interpolate',
-      ['linear'],
-      ageExpr,
-      0,
-      '#fde047',
-      maxAge * 0.25,
-      '#fb923c',
-      maxAge * 0.65,
-      '#ef4444',
-      maxAge,
-      '#7f1d1d',
-    ]);
-  }
-
-  if (map.getLayer(GLOW_LAYER_ID)) {
-    map.setPaintProperty(GLOW_LAYER_ID, 'circle-opacity', [
-      'interpolate',
-      ['linear'],
-      ageExpr,
-      0,
-      0.42,
-      maxAge,
-      0.06,
-    ]);
-  }
+function applyFade(map: maplibregl.Map, style: typeof OBSERVED, cursor: number, trail: number) {
+  const age: maplibregl.ExpressionSpecification = ['max', 0, ['-', cursor, ['get', 'f']]];
+  map.setPaintProperty(style.core, 'circle-opacity', [
+    'interpolate', ['linear'], age, 0, 0.95, trail * 0.45, 0.65, trail, 0.16,
+  ]);
+  map.setPaintProperty(style.core, 'circle-color', [
+    'interpolate', ['linear'], age,
+    0, style.colors[0], trail * 0.25, style.colors[1], trail * 0.65, style.colors[2], trail, style.colors[3],
+  ]);
+  map.setPaintProperty(style.glow, 'circle-opacity', [
+    'interpolate', ['linear'], age, 0, 0.42, trail, 0.06,
+  ]);
 }
 
-interface TimelineMapLayerProps {
-  mapInstance: maplibregl.Map | null;
-  compare: boolean;
+interface SeriesProps {
+  map: maplibregl.Map | null;
+  frameCount: number;
+  pointsAt: FramePoints;
+  style: typeof OBSERVED;
 }
 
-function ForecastPoints({ data, map }: { data: FireTimelineData; map: maplibregl.Map | null }) {
-  const { data: archive } = useForecastTimeline(data, true);
-  const index = useSyncExternalStore(timelineCursorStore.subscribe, () => Math.floor(timelineCursorStore.getFrame()));
-  const frame = data.frames[Math.min(index, data.frameCount - 1)];
-  const run = frame && archive?.runs[archive.days[timelineDay(frame.ts)]];
-  const points = useMemo<GeoJSON.FeatureCollection<GeoJSON.Point>>(() => ({
-    type: 'FeatureCollection', features: (run?.points ?? []).map(coordinates => ({
-      type: 'Feature', geometry: { type: 'Point', coordinates }, properties: {},
-    })),
-  }), [run]);
+function TimelineSeries({ map, frameCount, pointsAt, style }: SeriesProps) {
+  const trail = useAtomValue(timelineTrailFramesAtom);
   useEffect(() => {
-    if (!map) return;
-    const orderLayers = () => {
-      if (!map.getLayer(FORECAST_LAYER_ID) || !map.getLayer(CORE_LAYER_ID)) return;
-      const order = map.getLayersOrder();
-      if (order.indexOf(FORECAST_LAYER_ID) < order.indexOf(CORE_LAYER_ID)) map.moveLayer(FORECAST_LAYER_ID);
-    };
-    orderLayers();
-    map.on('styledata', orderLayers);
-    return () => { map.off('styledata', orderLayers); };
-  }, [map]);
-  return <Source id={FORECAST_SOURCE_ID} type="geojson" data={points}>
-    <Layer id={FORECAST_LAYER_ID} type="circle" paint={{
-      'circle-radius': ['interpolate', ['linear'], ['zoom'], 3, 2.5, 8, 4.5],
-      'circle-color': '#a855f7', 'circle-opacity': 0.98,
-    }} />
-  </Source>;
-}
-
-export function TimelineMapLayer({ mapInstance, compare }: TimelineMapLayerProps) {
-  const { data } = useFireTimelineQuery(true);
-  const trailFrames = useAtomValue(timelineTrailFramesAtom);
-  const lastRenderedHeadRef = useRef<number>(-1);
-  const lastDataRef = useRef<FireTimelineData | undefined>(undefined);
-  const lastTrailRef = useRef<number>(trailFrames);
-  const rafRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    if (!mapInstance || !data) return;
-
-    const syncMapToFrame = (cursorFrame: number) => {
-      const source = mapInstance.getSource<maplibregl.GeoJSONSource>(TIMELINE_SOURCE_ID);
+    if (!map || frameCount === 0) return;
+    let source: maplibregl.GeoJSONSource | undefined;
+    let core: ReturnType<typeof map.getLayer>;
+    let lastHead = -1;
+    let raf: number | undefined;
+    const render = () => {
       if (!source) return;
-
-      const head = Math.max(0, Math.min(Math.floor(cursorFrame), data.frameCount - 1));
-      const needsDataUpdate =
-        head !== lastRenderedHeadRef.current ||
-        data !== lastDataRef.current ||
-        trailFrames !== lastTrailRef.current;
-
-      if (needsDataUpdate) {
-        source.setData(buildWindowCollection(data, head, trailFrames));
-        lastRenderedHeadRef.current = head;
-        lastDataRef.current = data;
-        lastTrailRef.current = trailFrames;
+      const cursor = timelineCursorStore.getFrame();
+      const head = Math.min(Math.floor(cursor), frameCount - 1);
+      if (head !== lastHead) {
+        const features: Point[] = [];
+        for (let frame = Math.max(0, head - trail + 1); frame <= head; frame++) {
+          for (const point of pointsAt(frame, head)) features.push(point);
+        }
+        lastHead = head;
+        source.setData({ type: 'FeatureCollection', features });
       }
-
-      applyFadeExpressions(mapInstance, cursorFrame, trailFrames);
+      applyFade(map, style, cursor, trail);
     };
-
-    const scheduleSync = () => {
-      if (rafRef.current !== null) return;
-      rafRef.current = requestAnimationFrame(() => {
-        rafRef.current = null;
-        syncMapToFrame(timelineCursorStore.getFrame());
-      });
+    const syncStyle = () => {
+      const current = map.getSource<maplibregl.GeoJSONSource>(style.source);
+      const currentCore = map.getLayer(style.core);
+      if (!current || !currentCore || !map.getLayer(style.glow)) {
+        source = undefined;
+        return;
+      }
+      if (style === FORECAST) orderTimelineLayers(map);
+      if (source === current && core === currentCore) return;
+      source = current;
+      core = currentCore;
+      lastHead = -1;
+      render();
     };
-
-    let renderedSource: maplibregl.GeoJSONSource | undefined;
-    const renderInitial = () => {
-      const source = mapInstance.getSource<maplibregl.GeoJSONSource>(TIMELINE_SOURCE_ID);
-      if (!source || source === renderedSource) return;
-      renderedSource = source;
-      lastRenderedHeadRef.current = -1;
-      syncMapToFrame(timelineCursorStore.getFrame());
-    };
-
-    renderInitial();
-    mapInstance.on('styledata', renderInitial);
-
-    const unsubscribe = timelineCursorStore.subscribe(scheduleSync);
-
+    syncStyle();
+    map.on('styledata', syncStyle);
+    const unsubscribe = timelineCursorStore.subscribe(() => {
+      if (raf !== undefined) return;
+      raf = requestAnimationFrame(() => { raf = undefined; render(); });
+    });
     return () => {
       unsubscribe();
-      mapInstance.off('styledata', renderInitial);
-      if (rafRef.current !== null) {
-        cancelAnimationFrame(rafRef.current);
-        rafRef.current = null;
-      }
+      map.off('styledata', syncStyle);
+      if (raf !== undefined) cancelAnimationFrame(raf);
     };
-  }, [mapInstance, data, trailFrames]);
+  }, [map, frameCount, pointsAt, style, trail]);
 
   return (
-    data && <><Source id={TIMELINE_SOURCE_ID} type="geojson" data={EMPTY_COLLECTION}>
+    <Source id={style.source} type="geojson" data={EMPTY_COLLECTION}>
       <Layer
-        id={HEATMAP_LAYER_ID}
+        id={style.heat}
         type="heatmap"
         paint={{
           'heatmap-weight': [
@@ -220,10 +136,10 @@ export function TimelineMapLayer({ mapInstance, compare }: TimelineMapLayerProps
             ['linear'],
             ['heatmap-density'],
             0, 'rgba(0, 0, 0, 0)',
-            0.2, 'rgba(234, 88, 12, 0.35)',
-            0.5, 'rgba(239, 68, 68, 0.6)',
-            0.8, 'rgba(251, 146, 60, 0.8)',
-            1, 'rgba(254, 240, 138, 0.92)',
+            0.2, style.density[0],
+            0.5, style.density[1],
+            0.8, style.density[2],
+            1, style.density[3],
           ],
           'heatmap-radius': [
             'interpolate',
@@ -237,10 +153,10 @@ export function TimelineMapLayer({ mapInstance, compare }: TimelineMapLayerProps
         }}
       />
       <Layer
-        id={GLOW_LAYER_ID}
+        id={style.glow}
         type="circle"
         paint={{
-          'circle-color': '#ef4444',
+          'circle-color': style.colors[2],
           'circle-radius': [
             'interpolate',
             ['linear'],
@@ -253,10 +169,10 @@ export function TimelineMapLayer({ mapInstance, compare }: TimelineMapLayerProps
         }}
       />
       <Layer
-        id={CORE_LAYER_ID}
+        id={style.core}
         type="circle"
         paint={{
-          'circle-color': '#fb923c',
+          'circle-color': style.colors[1],
           'circle-radius': [
             'interpolate',
             ['linear'],
@@ -267,7 +183,31 @@ export function TimelineMapLayer({ mapInstance, compare }: TimelineMapLayerProps
           'circle-opacity': 0.9,
         }}
       />
-    </Source>{compare && <ForecastPoints data={data} map={mapInstance} />}</>
+    </Source>
   );
+}
+
+function ForecastPoints({ map, data }: { map: maplibregl.Map | null; data: FireTimelineData }) {
+  const { data: archive } = useForecastTimeline(data, true);
+  const runs = useMemo(() => data.frames.map(({ ts }) => archive?.days[timelineDay(ts)]), [archive, data]);
+  const pointsAt = useCallback<FramePoints>((frame, head) => {
+    const id = runs[frame];
+    // A daily forecast stays current across subdaily frames without multiplying the same alerts.
+    if (!id || (frame < head && runs[frame + 1] === id)) return [];
+    return (archive?.runs[id]?.points ?? []).map(coordinates => ({
+      type: 'Feature', geometry: { type: 'Point', coordinates }, properties: { f: frame, a: 1 },
+    }));
+  }, [archive, runs]);
+  return <TimelineSeries map={map} frameCount={data.frameCount} pointsAt={pointsAt} style={FORECAST} />;
+}
+
+export function TimelineMapLayer({ mapInstance, compare }: { mapInstance: maplibregl.Map | null; compare: boolean }) {
+  const { data } = useFireTimelineQuery(true);
+  const pointsAt = useCallback((frame: number) => data?.featuresByFrame[frame] ?? [], [data]);
+  if (!data) return null;
+  return <>
+    <TimelineSeries map={mapInstance} frameCount={data.frameCount} pointsAt={pointsAt} style={OBSERVED} />
+    {compare && <ForecastPoints map={mapInstance} data={data} />}
+  </>;
 }
 
