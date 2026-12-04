@@ -1,118 +1,393 @@
-import { useState, useEffect } from 'react';
-import { useAtom, useSetAtom } from 'jotai';
-import { Play, Pause, RotateCcw, Calendar } from 'lucide-react';
-import { dateRangeAtom, selectTimeWindowAtom, timeWindowHoursAtom } from '@/state/filters.atoms';
+import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
+import { useAtom, useAtomValue, useSetAtom } from 'jotai';
+import { Play, Pause, RotateCcw, Calendar, Loader2, Radio, Sparkles } from 'lucide-react';
+import { dateRangeAtom, telemetryFiltersAtom } from '@/state/filters.atoms';
+import {
+  TIMELINE_SPANS,
+  TIMELINE_SPEEDS,
+  TIMELINE_TRAILS,
+  timelineActiveAtom,
+  timelineCursorStore,
+  timelinePlayingAtom,
+  timelineSpanDaysAtom,
+  timelineSpeedAtom,
+  timelineTrailFramesAtom,
+} from '@/state/timeline.atoms';
+import { useFireTimelineQuery } from '@/features/telemetry/api/useFireTimelineQuery';
 import { formatDateRange } from '@/features/telemetry/utils/period';
 
-const PRESET_HOURS = [6, 12, 24, 48, 72, 168, 720];
+const dateFormatter = new Intl.DateTimeFormat('pt-BR', {
+  day: '2-digit',
+  month: 'short',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+
+const dateTimeFormatter = new Intl.DateTimeFormat('pt-BR', {
+  day: '2-digit',
+  month: 'short',
+  hour: '2-digit',
+  minute: '2-digit',
+  timeZone: 'UTC',
+});
+
+const monthFormatter = new Intl.DateTimeFormat('pt-BR', {
+  month: 'short',
+  timeZone: 'UTC',
+});
+
+function formatFrameTimestamp(tsSec: number, bucketHours: number): string {
+  const dt = new Date(tsSec * 1000);
+  return bucketHours < 24 ? dateTimeFormatter.format(dt) : dateFormatter.format(dt);
+}
 
 export function TimelineScroller() {
-  const [timeWindow, setTimeWindow] = useAtom(timeWindowHoursAtom);
-  const [dateRange, setDateRange] = useAtom(dateRangeAtom);
-  const selectTimeWindow = useSetAtom(selectTimeWindowAtom);
-  const [isPlaying, setIsPlaying] = useState(false);
+  const [timelineActive, setTimelineActive] = useAtom(timelineActiveAtom);
+  const [spanDays, setSpanDays] = useAtom(timelineSpanDaysAtom);
+  const [trailFrames, setTrailFrames] = useAtom(timelineTrailFramesAtom);
+  const [speed, setSpeed] = useAtom(timelineSpeedAtom);
+  const [isPlaying, setIsPlaying] = useAtom(timelinePlayingAtom);
+  const dateRange = useAtomValue(dateRangeAtom);
+  const filters = useAtomValue(telemetryFiltersAtom);
+  const setDateRange = useSetAtom(dateRangeAtom);
 
-  // Play/Pause Time Lapse scrubber
+  const cursorFrame = useSyncExternalStore(
+    timelineCursorStore.subscribe,
+    timelineCursorStore.getFrame,
+    timelineCursorStore.getFrame,
+  );
+
+  const { data, isFetching, isError } = useFireTimelineQuery(timelineActive);
+
+  const initializedDatasetRef = useRef<object | null>(null);
   useEffect(() => {
-    if (!isPlaying) return;
+    if (!data || initializedDatasetRef.current === data) return;
+    initializedDatasetRef.current = data;
+    if (isPlaying) {
+      timelineCursorStore.setFrame(0);
+    } else {
+      timelineCursorStore.setFrame(Math.max(0, data.frameCount - 1));
+    }
+  }, [data, isPlaying]);
 
-    const interval = setInterval(() => {
-      setTimeWindow((current) => {
-        const currentIndex = PRESET_HOURS.indexOf(current);
-        if (currentIndex === -1 || currentIndex >= PRESET_HOURS.length - 1) {
-          return PRESET_HOURS[0];
-        }
-        return PRESET_HOURS[currentIndex + 1];
+  useEffect(() => {
+    if (!timelineActive || !isPlaying || !data || data.frameCount <= 1) return;
+
+    const framesPerSecond = (data.frameCount > 120 ? 8 : 5) * speed;
+    let lastTs = performance.now();
+    let rafId = 0;
+
+    const tick = (now: number) => {
+      const dt = Math.min((now - lastTs) / 1000, 0.1);
+      lastTs = now;
+      const current = timelineCursorStore.getFrame();
+      let next = current + dt * framesPerSecond;
+      if (next >= data.frameCount - 1) {
+        next = 0;
+      }
+      timelineCursorStore.setFrame(next);
+      rafId = requestAnimationFrame(tick);
+    };
+
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [timelineActive, isPlaying, data, speed]);
+
+  const maxFrame = data ? Math.max(0, data.frameCount - 1) : 100;
+  const clampedFrame = Math.max(0, Math.min(cursorFrame, maxFrame));
+  const activeIndex = Math.floor(clampedFrame);
+
+  const windowStats = useMemo(() => {
+    if (!data || data.frames.length === 0) {
+      return { events: 0, anomalies: 0, label: '' };
+    }
+    const startIdx = Math.max(0, activeIndex - trailFrames + 1);
+    let events = 0;
+    let anomalies = 0;
+    for (let i = startIdx; i <= activeIndex && i < data.frames.length; i++) {
+      events += data.frames[i].events;
+      anomalies += data.frames[i].anomalies;
+    }
+    const currentFrame = data.frames[Math.min(activeIndex, data.frames.length - 1)];
+    return {
+      events,
+      anomalies,
+      label: formatFrameTimestamp(currentFrame.ts, data.bucketHours),
+    };
+  }, [data, activeIndex, trailFrames]);
+
+  const sparklineBars = useMemo(() => {
+    if (!data || data.frames.length === 0) return [];
+    const targetBars = 96;
+    const step = Math.max(1, data.frames.length / targetBars);
+    const bars: Array<{ ratio: number; startFrame: number }> = [];
+    const count = Math.min(targetBars, data.frames.length);
+
+    let peak = 1;
+    const sums: number[] = [];
+    for (let i = 0; i < count; i++) {
+      const from = Math.floor(i * step);
+      const to = Math.max(from + 1, Math.floor((i + 1) * step));
+      let sum = 0;
+      for (let j = from; j < to && j < data.frames.length; j++) {
+        sum += data.frames[j].anomalies;
+      }
+      const avg = sum / (to - from);
+      if (avg > peak) peak = avg;
+      sums.push(avg);
+    }
+    for (let i = 0; i < count; i++) {
+      bars.push({
+        ratio: Math.max(0.06, Math.sqrt(sums[i] / peak)),
+        startFrame: Math.floor(i * step),
       });
-    }, 1600);
+    }
+    return bars;
+  }, [data]);
 
-    return () => clearInterval(interval);
-  }, [isPlaying, setTimeWindow]);
+  const tickLabels = useMemo(() => {
+    if (!data || data.frames.length < 2) return [];
+    const ticks = 6;
+    const labels: Array<{ idx: number; text: string }> = [];
+    for (let i = 0; i <= ticks; i++) {
+      const idx = Math.round((i / ticks) * (data.frames.length - 1));
+      const ts = data.frames[idx]?.ts;
+      if (!ts) continue;
+      const dt = new Date(ts * 1000);
+      const text =
+        data.frameCount > 60
+          ? `${monthFormatter.format(dt).replace('.', '')}/${String(dt.getUTCFullYear()).slice(2)}`
+          : dateFormatter.format(dt).slice(0, 6);
+      labels.push({ idx, text });
+    }
+    return labels;
+  }, [data]);
 
-  const formatHoursText = (h: number) => {
-    if (h < 24) return `${h}h`;
-    const days = Math.floor(h / 24);
-    return `${days}d`;
+  const handleTogglePlay = () => {
+    if (!timelineActive) {
+      setTimelineActive(true);
+      timelineCursorStore.setFrame(0);
+      setIsPlaying(true);
+      return;
+    }
+    if (!isPlaying && data && clampedFrame >= data.frameCount - 1.05) {
+      timelineCursorStore.setFrame(0);
+    }
+    setIsPlaying((prev) => !prev);
   };
 
+  const handleSelectSpan = (days: (typeof TIMELINE_SPANS)[number]['days']) => {
+    setDateRange(null);
+    setSpanDays(days);
+    setTimelineActive(true);
+    setIsPlaying(false);
+  };
+
+  const handleReturnLive = () => {
+    setIsPlaying(false);
+    setTimelineActive(false);
+  };
+
+  const handleCycleSpeed = () => {
+    const idx = TIMELINE_SPEEDS.indexOf(speed);
+    setSpeed(TIMELINE_SPEEDS[(idx + 1) % TIMELINE_SPEEDS.length]);
+  };
+
+  const handleCycleTrail = () => {
+    const idx = TIMELINE_TRAILS.findIndex((item) => item.frames === trailFrames);
+    setTrailFrames(TIMELINE_TRAILS[(idx + 1) % TIMELINE_TRAILS.length].frames);
+  };
+
+  const progressPct = maxFrame > 0 ? (clampedFrame / maxFrame) * 100 : 0;
+
   return (
-    <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-15 w-full max-w-xl px-4 pointer-events-auto select-none">
-      <div className="p-3.5 rounded-[2rem] bg-black/70 backdrop-blur-2xl border border-white/15 shadow-2xl flex flex-col gap-2.5 transition-all">
-        {/* Top Info Bar */}
-        <div className="flex items-center justify-between text-xs px-2">
-          <div className="flex items-center gap-2 text-white/70">
-            <Calendar className="w-4 h-4 text-red-400" />
-            <span className="font-bold tracking-tight">Evolução Temporal</span>
-            <span className="text-[10px] text-white/40 font-mono">
-              {dateRange ? `(${formatDateRange(dateRange)})` : `(Últimas ${formatHoursText(timeWindow)})`}
-            </span>
+    <div className="w-full max-w-2xl select-none">
+      <div className="p-3.5 rounded-[1.75rem] bg-black/75 backdrop-blur-2xl border border-white/15 shadow-2xl flex flex-col gap-2.5 transition-all">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs px-1.5">
+          <div className="flex items-center gap-2 text-white/80 min-w-0">
+            <Calendar className="w-4 h-4 text-red-400 shrink-0" />
+            <span className="font-bold tracking-tight">Linha do Tempo</span>
+            {timelineActive ? (
+              <span className="px-2 py-0.5 rounded-lg bg-red-500/20 border border-red-500/30 text-[11px] font-mono font-bold text-red-300">
+                {windowStats.label || 'Carregando…'}
+              </span>
+            ) : (
+              <span className="text-[10px] text-white/45 font-mono truncate">
+                {dateRange ? formatDateRange(dateRange) : `Ao vivo · ${filters.hours}h`}
+              </span>
+            )}
+            {timelineActive && isFetching && (
+              <Loader2 className="w-3.5 h-3.5 text-amber-400 animate-spin shrink-0" />
+            )}
           </div>
 
           <div className="flex items-center gap-1.5">
+            <div className="flex items-center bg-white/5 border border-white/10 rounded-xl p-0.5">
+              {TIMELINE_SPANS.map((span) => {
+                const selected = timelineActive && !dateRange && spanDays === span.days;
+                return (
+                  <button
+                    key={span.days}
+                    type="button"
+                    onClick={() => handleSelectSpan(span.days)}
+                    className={`px-2 py-0.5 rounded-lg text-[10px] font-bold transition-colors cursor-pointer ${
+                      selected
+                        ? 'bg-red-500/30 text-red-200 border border-red-400/40'
+                        : 'text-white/55 hover:text-white'
+                    }`}
+                  >
+                    {span.label}
+                  </button>
+                );
+              })}
+            </div>
+
             <button
-              onClick={() => {
-                setDateRange(null);
-                setIsPlaying(!isPlaying);
-              }}
+              type="button"
+              onClick={handleTogglePlay}
               className={`px-3 py-1 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
-                isPlaying
-                  ? 'bg-red-500 text-white shadow-[0_0_15px_rgba(239,68,68,0.4)]'
+                isPlaying && timelineActive
+                  ? 'bg-red-500 text-white shadow-[0_0_15px_rgba(239,68,68,0.45)]'
                   : 'bg-white/10 hover:bg-white/20 text-white border border-white/10'
               }`}
             >
-              {isPlaying ? (
+              {isPlaying && timelineActive ? (
                 <>
                   <Pause className="w-3.5 h-3.5" />
-                  <span>Pausar Time-Lapse</span>
+                  <span>Pausar</span>
                 </>
               ) : (
                 <>
                   <Play className="w-3.5 h-3.5 text-emerald-400" />
-                  <span>Iniciar Time-Lapse</span>
+                  <span>Time-Lapse</span>
                 </>
               )}
             </button>
 
-            <button
-              onClick={() => selectTimeWindow(24)}
-              title="Resetar para 24h"
-              className="p-1.5 rounded-xl bg-white/5 hover:bg-white/15 text-white/50 hover:text-white border border-white/5 transition-colors cursor-pointer"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-            </button>
+            {timelineActive && (
+              <>
+                <button
+                  type="button"
+                  onClick={handleCycleSpeed}
+                  title="Velocidade da animação"
+                  className="px-2 py-1 rounded-xl bg-white/5 hover:bg-white/15 text-white/75 hover:text-white border border-white/10 text-[10px] font-mono font-bold transition-colors cursor-pointer"
+                >
+                  {speed}x
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCycleTrail}
+                  title="Persistência do rastro de fogo"
+                  className="px-2 py-1 rounded-xl bg-white/5 hover:bg-white/15 text-amber-300/90 hover:text-amber-200 border border-white/10 text-[10px] font-bold flex items-center gap-1 transition-colors cursor-pointer"
+                >
+                  <Sparkles className="w-3 h-3" />
+                  <span>{trailFrames}d</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsPlaying(false);
+                    timelineCursorStore.setFrame(0);
+                  }}
+                  title="Voltar ao início da janela"
+                  className="p-1.5 rounded-xl bg-white/5 hover:bg-white/15 text-white/55 hover:text-white border border-white/5 transition-colors cursor-pointer"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={handleReturnLive}
+                  title="Voltar ao mapa ao vivo interativo"
+                  className="px-2.5 py-1 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 text-[10px] font-bold flex items-center gap-1 transition-colors cursor-pointer"
+                >
+                  <Radio className="w-3 h-3" />
+                  <span>Ao vivo</span>
+                </button>
+              </>
+            )}
           </div>
         </div>
 
-        {/* Timeline Slider Input */}
-        <div className="px-2">
+        <div className="relative px-1.5 pt-1">
+          {timelineActive && sparklineBars.length > 0 && (
+            <div className="h-7 flex items-end gap-[1px] mb-1 px-0.5 pointer-events-none">
+              {sparklineBars.map((bar, idx) => {
+                const barPct = (idx / Math.max(1, sparklineBars.length - 1)) * 100;
+                const isActiveWindow =
+                  barPct <= progressPct + 1 &&
+                  barPct >= progressPct - Math.max(2, (trailFrames / Math.max(1, maxFrame)) * 100);
+                return (
+                  <div
+                    key={idx}
+                    className={`flex-1 rounded-t-[2px] transition-colors duration-75 ${
+                      isActiveWindow
+                        ? 'bg-amber-400'
+                        : barPct < progressPct
+                          ? 'bg-red-500/55'
+                          : 'bg-white/15'
+                    }`}
+                    style={{ height: `${Math.round(bar.ratio * 100)}%` }}
+                  />
+                );
+              })}
+            </div>
+          )}
+
           <input
             type="range"
+            aria-label="Posição na linha do tempo de focos de incêndio"
             min={0}
-            max={PRESET_HOURS.length - 1}
-            step={1}
-            value={PRESET_HOURS.indexOf(timeWindow) !== -1 ? PRESET_HOURS.indexOf(timeWindow) : 2}
-            onChange={(e) => {
-              const idx = Number(e.target.value);
-              selectTimeWindow(PRESET_HOURS[idx]);
+            max={maxFrame}
+            step={0.1}
+            value={timelineActive ? clampedFrame : maxFrame}
+            onPointerDown={() => {
+              if (!timelineActive) setTimelineActive(true);
+              if (isPlaying) setIsPlaying(false);
             }}
-            className="w-full accent-red-500 h-2 bg-white/10 rounded-lg cursor-pointer appearance-none focus:outline-none"
+            onChange={(e) => {
+              if (!timelineActive) setTimelineActive(true);
+              timelineCursorStore.setFrame(Number(e.target.value));
+            }}
+            className="w-full accent-red-500 h-2 bg-white/15 rounded-lg cursor-pointer appearance-none focus:outline-none"
           />
         </div>
 
-        {/* Ticks Label */}
-        <div className="flex justify-between text-[10px] font-mono font-bold text-white/40 px-2">
-          {PRESET_HOURS.map((h) => (
-            <button
-              key={h}
-              onClick={() => selectTimeWindow(h)}
-              className={`hover:text-white transition-colors cursor-pointer ${
-                !dateRange && timeWindow === h ? 'text-red-400 font-extrabold scale-110' : ''
-              }`}
-            >
-              {formatHoursText(h)}
-            </button>
-          ))}
-        </div>
+        {timelineActive ? (
+          <div className="flex items-center justify-between text-[10px] font-mono text-white/50 px-1.5">
+            <div className="flex items-center gap-3 flex-1 justify-between mr-4">
+              {tickLabels.map((tick) => (
+                <button
+                  key={tick.idx}
+                  type="button"
+                  onClick={() => {
+                    setIsPlaying(false);
+                    timelineCursorStore.setFrame(tick.idx);
+                  }}
+                  className="hover:text-white transition-colors cursor-pointer"
+                >
+                  {tick.text}
+                </button>
+              ))}
+            </div>
+            <div className="text-right text-white/75 shrink-0 font-bold">
+              {isError ? (
+                <span className="text-red-400">Erro ao carregar</span>
+              ) : data ? (
+                <span>
+                  {windowStats.events.toLocaleString('pt-BR')} ev ·{' '}
+                  {windowStats.anomalies.toLocaleString('pt-BR')} focos
+                </span>
+              ) : (
+                <span>Carregando série…</span>
+              )}
+            </div>
+          </div>
+        ) : (
+          <div className="flex items-center justify-between text-[10px] text-white/45 px-1.5">
+            <span>Arraste a barra ou clique em 7d / 30d / 90d / 12m para navegar sem travar</span>
+            <span className="font-mono text-white/35">60 FPS local</span>
+          </div>
+        )}
       </div>
     </div>
   );

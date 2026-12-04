@@ -50,7 +50,9 @@ import { ForecastStateExplorer } from '@/features/risk/components/ForecastStateE
 import { groupStateCells, type ExplorerCell } from '@/features/risk/utils/forecast-state-cells';
 import { NationalHistoryControls } from '@/features/risk/components/NationalHistoryControls';
 import { enableRiskForecastAtom } from '@/state/forecast.atoms';
+import { timelineActiveAtom } from '@/state/timeline.atoms';
 import { MapPointLayers } from './MapPointLayers';
+import { TimelineMapLayer } from './TimelineMapLayer';
 import { LocalForecastDetailPanel } from '@/features/risk/components/LocalForecastDetailPanel';
 import { ForecastCellDetail, ForecastCellPopup } from '@/shared/components/molecules/ForecastCellPopup';
 
@@ -191,10 +193,11 @@ export function MapPage() {
   } | null>(null);
 
   const filters = useAtomValue(telemetryFiltersAtom);
-  const eventsQuery = useFireEventsQuery();
+  const timelineActive = useAtomValue(timelineActiveAtom);
+  const eventsQuery = useFireEventsQuery(!timelineActive);
   const fireEvents = eventsQuery.data;
   const geojsonData = useMemo(() => fireEvents ? toGeoJsonFeatureCollection(fireEvents) : null, [fireEvents]);
-  const liveHotspots = useHotspotsQuery(!history.active && displayMode === 'hotspots');
+  const liveHotspots = useHotspotsQuery(!timelineActive && !history.active && displayMode === 'hotspots');
   const hotspots = history.active ? observations.data?.detections : liveHotspots.data;
   const historicalHit = history.active && selectedHotspot
     ? observations.data?.detections.features.find(f => f.properties.id === selectedHotspot.properties.id)?.properties : undefined;
@@ -472,7 +475,10 @@ export function MapPage() {
           )}
 
           {/* Map Overlay HUD */}
-          <MapOverlay historical={history.active} forecastStatus={national.enabled ? (
+          <MapOverlay
+            historical={history.active}
+            timeline={!history.active ? <TimelineScroller /> : undefined}
+            forecastStatus={national.enabled ? (
             history.active ? <NationalHistoryControls history={history} explorer={explorer} result={observations.data}
               failed={observations.isError || (!!history.picked && !national.pending && !national.data)} /> :
               <LocalNationalControls data={national.data} pending={national.pending} explorer={explorer}
@@ -492,7 +498,6 @@ export function MapPage() {
               }}
             />
           )} />
-          {!history.active && <TimelineScroller />}
           {compact && nationalSummary && <div className="absolute inset-x-2 top-1/2 z-30 mx-auto w-fit max-w-[calc(100%-1rem)] -translate-y-1/2">{nationalSummary}</div>}
           {showDetailPanel && forecast.cell && forecast.metadata && (
             <div className="absolute inset-x-2 top-1/2 z-20 mx-auto w-fit max-w-[calc(100%-1rem)] -translate-y-1/2 sm:inset-x-auto sm:left-6">
@@ -584,7 +589,7 @@ export function MapPage() {
               <ForecastGridLayer data={forecast.data} selectedCellId={forecast.cell?.id} attribution={forecast.metadata.attribution} />
             )}
 
-            {displayMode === 'hotspots' && hotspots && (
+            {!timelineActive && displayMode === 'hotspots' && hotspots && (
               <Source
                 id="hotspots"
                 type="geojson"
@@ -657,7 +662,9 @@ export function MapPage() {
               />
             )}
 
-            {displayMode === 'events' && geojsonData && (
+            {timelineActive && !history.active && <TimelineMapLayer mapInstance={mapInstance} />}
+
+            {!timelineActive && displayMode === 'events' && geojsonData && (
               <Source
                 key={`fire-events-src-${enableClustering ? 'clustered' : 'unclustered'}`}
                 id="fire-events"

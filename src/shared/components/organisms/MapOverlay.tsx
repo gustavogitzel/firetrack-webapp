@@ -7,7 +7,15 @@ import { LastUpdateBadge } from '../molecules/LastUpdateBadge';
 import { StatCard } from '../atoms/StatCard';
 import type { ReactNode } from 'react';
 
-export function MapOverlay({ forecastStatus, historical = false }: { forecastStatus?: ReactNode; historical?: boolean }) {
+export function MapOverlay({
+  forecastStatus,
+  timeline,
+  historical = false,
+}: {
+  forecastStatus?: ReactNode;
+  timeline?: ReactNode;
+  historical?: boolean;
+}) {
   const { metrics, isFetching } = useDerivedMetrics();
 
   return (
@@ -28,38 +36,48 @@ export function MapOverlay({ forecastStatus, historical = false }: { forecastSta
         </div>}
       </div>
 
-      {/* Bottom Floating KPI Dashboard */}
-      {!historical && <div className="relative z-10 pointer-events-auto max-w-sm w-full space-y-3">
-        <div className="p-4 rounded-[2rem] bg-black/50 backdrop-blur-2xl border border-white/10 shadow-2xl space-y-3">
-          <div>
-            <span className="text-[10px] font-extrabold uppercase tracking-widest text-white/50 block">
-              Focos no Período
-            </span>
-            <div className="text-3xl font-black text-white tracking-tight flex items-baseline gap-2 mt-0.5">
-              {metrics.totalEvents}
-              <span className="text-sm font-semibold text-white/40 tracking-normal">
-                eventos de incêndio
-              </span>
+      {/* Bottom Floating HUD: KPI Dashboard + Timeline */}
+      {!historical && (
+        <div className="relative z-10 pointer-events-none w-full flex flex-col lg:flex-row lg:items-end gap-3">
+          <div className="pointer-events-auto w-full sm:w-80 shrink-0 space-y-3">
+            <div className="p-4 rounded-[2rem] bg-black/50 backdrop-blur-2xl border border-white/10 shadow-2xl space-y-3">
+              <div>
+                <span className="text-[10px] font-extrabold uppercase tracking-widest text-white/50 block">
+                  Focos no Período
+                </span>
+                <div className="text-3xl font-black text-white tracking-tight flex items-baseline gap-2 mt-0.5">
+                  {metrics.totalEvents}
+                  <span className="text-sm font-semibold text-white/40 tracking-normal">
+                    eventos de incêndio
+                  </span>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <StatCard
+                  label="Anomalias"
+                  value={metrics.totalAnomalies}
+                  color="red"
+                  icon={<Flame className="w-4 h-4" />}
+                />
+                <StatCard
+                  label="FRP Máx"
+                  value={metrics.maxFrp.toFixed(1)}
+                  unit="MW"
+                  color="orange"
+                  icon={<AlertTriangle className="w-4 h-4" />}
+                />
+              </div>
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-2.5">
-            <StatCard
-              label="Anomalias"
-              value={metrics.totalAnomalies}
-              color="red"
-              icon={<Flame className="w-4 h-4" />}
-            />
-            <StatCard
-              label="FRP Máx"
-              value={metrics.maxFrp.toFixed(1)}
-              unit="MW"
-              color="orange"
-              icon={<AlertTriangle className="w-4 h-4" />}
-            />
-          </div>
+          {timeline && (
+            <div className="pointer-events-auto flex-1 min-w-0 flex lg:justify-center">
+              {timeline}
+            </div>
+          )}
         </div>
-      </div>}
+      )}
     </div>
   );
 }

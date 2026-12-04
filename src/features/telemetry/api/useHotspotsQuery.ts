@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useAtomValue } from 'jotai';
 import { HOTSPOTS_MAX_HOURS, telemetryFiltersAtom } from '@/state/filters.atoms';
 import { queryKeys } from '@/core/lib/query-keys';
@@ -25,8 +25,9 @@ export function useHotspotsQuery(enabled: boolean) {
       return HotspotCollectionSchema.parse(response.data);
     },
     enabled,
+    placeholderData: keepPreviousData,
     staleTime: 1000 * 30,
-    refetchInterval: 1000 * 60,
+    refetchInterval: enabled ? 1000 * 60 : false,
     refetchOnWindowFocus: true,
   });
 }

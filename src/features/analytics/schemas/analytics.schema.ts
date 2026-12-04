@@ -35,7 +35,13 @@ export const CauseBreakdownSchema = z.object({
 });
 
 export const MunicipalityListSchema = z.array(
-  z.object({ ibge_code: z.string(), name: z.string(), state: z.string() }),
+  z.object({
+    ibge_code: z.string(),
+    name: z.string(),
+    state: z.string(),
+    latitude: z.number().nullable().optional(),
+    longitude: z.number().nullable().optional(),
+  }),
 );
 
 export type HotspotSeries = z.infer<typeof HotspotSeriesSchema>;

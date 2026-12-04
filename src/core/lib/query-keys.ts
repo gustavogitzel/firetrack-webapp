@@ -16,6 +16,8 @@ export const queryKeys = {
       [...queryKeys.telemetry.all, 'detail', id] as const,
     hotspots: (filters: TelemetryFilters) =>
       [...queryKeys.telemetry.all, 'hotspots', filters] as const,
+    timeline: (params: Record<string, string | number | undefined>) =>
+      [...queryKeys.telemetry.all, 'timeline', params] as const,
     lastUpdate: ['telemetry', 'last-update'] as const,
     satellites: ['telemetry', 'satellites'] as const,
   },

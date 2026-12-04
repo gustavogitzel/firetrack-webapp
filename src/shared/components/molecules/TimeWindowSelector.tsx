@@ -1,6 +1,7 @@
 import { Clock } from 'lucide-react';
 import { useAtomValue, useSetAtom } from 'jotai';
 import { dateRangeAtom, selectTimeWindowAtom, timeWindowHoursAtom } from '@/state/filters.atoms';
+import { timelineActiveAtom, timelinePlayingAtom } from '@/state/timeline.atoms';
 
 const TIME_FILTERS = [
   { label: '24h', value: 24 },
@@ -17,7 +18,16 @@ interface TimeWindowSelectorProps {
 export function TimeWindowSelector({ compact = false, className = '' }: TimeWindowSelectorProps) {
   const timeWindow = useAtomValue(timeWindowHoursAtom);
   const dateRange = useAtomValue(dateRangeAtom);
+  const timelineActive = useAtomValue(timelineActiveAtom);
   const setTimeWindow = useSetAtom(selectTimeWindowAtom);
+  const setTimelineActive = useSetAtom(timelineActiveAtom);
+  const setTimelinePlaying = useSetAtom(timelinePlayingAtom);
+
+  const handleSelect = (hours: number) => {
+    setTimelinePlaying(false);
+    setTimelineActive(false);
+    setTimeWindow(hours);
+  };
 
   return (
     <div
@@ -33,11 +43,11 @@ export function TimeWindowSelector({ compact = false, className = '' }: TimeWind
       )}
       <div className="flex gap-1">
         {TIME_FILTERS.map((filter) => {
-          const isActive = !dateRange && timeWindow === filter.value;
+          const isActive = !timelineActive && !dateRange && timeWindow === filter.value;
           return (
             <button
               key={filter.value}
-              onClick={() => setTimeWindow(filter.value)}
+              onClick={() => handleSelect(filter.value)}
               className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer select-none ${
                 isActive
                   ? 'bg-red-500/20 text-red-400 border border-red-500/30 shadow-[0_0_15px_rgba(239,68,68,0.25)]'
