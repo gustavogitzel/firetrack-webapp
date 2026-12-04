@@ -106,3 +106,28 @@ If you are developing a production application, we recommend enabling type-aware
 ```
 
 See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+
+## Executar o mapa com os dados populados
+
+Instale Git, GNU Make, Docker com Compose e Node.js 22.12 ou superior com npm. Mantenha o Docker em execução. Use dois terminais a partir da mesma pasta.
+
+1. Prepare o banco, os modelos das 27 UFs e as previsões no backend. Aguarde o término da carga.
+
+   ```sh
+   git clone https://github.com/Gamocuso-lab/FireTrack.git
+   cd FireTrack
+   make populate-local
+   ```
+
+   Se o executável do Compose for `docker compose`, use `make populate-local DC="docker compose"`. A primeira execução baixa as fontes públicas, treina os modelos estaduais e publica o histórico desde 1º de novembro de 2026 e a previsão vigente.
+
+2. No segundo terminal, inicie o frontend do mapa.
+
+   ```sh
+   git clone https://github.com/gustavogitzel/firetrack-webapp.git
+   cd firetrack-webapp
+   make install
+   make dev-estadual
+   ```
+
+3. Abra o [mapa local](http://127.0.0.1:5173). Consulte **Risco Futuro** para a emissão vigente. Na **Linha do Tempo**, selecione **12m**, ative **Previsões** e escolha um dia a partir de novembro de 2026 para comparar observações e alertas. Os pontos roxos acompanham o mesmo rastro temporal das detecções. Para verificar a carga ou retomar uma execução interrompida, consulte o [guia do backend](https://github.com/Gamocuso-lab/FireTrack/blob/main/docs/epic5/POPULACAO_LOCAL_ESTADUAL.md).
