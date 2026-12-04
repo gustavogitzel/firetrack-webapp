@@ -36,7 +36,7 @@ export function NationalHistoryControls({ history: h, result, failed, explorer }
         : !selected ? <p>Sem emissão arquivada para este dia. Consulte as fontes na camada Detecções.</p>
         : <label className="block">Emissão · Brasília
             <select className={field} value={h.picked ?? ''} onChange={e => h.pick(e.target.value)}>
-              {h.issues.data?.issues.map(issue => <option key={issue.run_id} value={issue.run_id}>{historyTime(issue.issued_at)} · {issue.reconstructed ? 'reconstituição' : 'emissão real'}</option>)}
+              {h.issues.data?.issues.map(issue => <option key={issue.run_id} value={issue.run_id}>{historyTime(issue.issued_at)} · {issue.training_outcome_end ? 'estadual fora do treino' : issue.reconstructed ? 'reconstituição' : 'emissão real'}</option>)}
             </select>
           </label>}
       <label className="block">Camadas
@@ -52,7 +52,8 @@ export function NationalHistoryControls({ history: h, result, failed, explorer }
       <ForecastDisclosure title="Opções do histórico">
         <div className="space-y-3 pt-1">
           {selected && <>
-            <p className="text-white/70">{selected.reconstructed ? 'Reconstituição calculada' : 'Previsão calculada'} em {historyTime(selected.generated_at)} · válida até {historyTime(selected.valid_to)}.</p>
+            {selected.training_outcome_end && <p>Previsão histórica estadual. O treino usou observações até {historyTime(selected.training_outcome_end)} (Brasília).</p>}
+            <p className="text-white/70">{selected.reconstructed && !selected.training_outcome_end ? 'Reconstituição calculada' : 'Previsão calculada'} em {historyTime(selected.generated_at)} · válida até {historyTime(selected.valid_to)}.</p>
             {result && <p className="text-white/70">Janela de {historyTime(result.start)} até {historyTime(result.end)} · Brasília</p>}
             <button className={button} aria-pressed={h.full} onClick={() => h.setFull(!h.full)}>{h.full ? 'Ver só o dia selecionado' : 'Ver as 24 horas da emissão'}</button>
           </>}

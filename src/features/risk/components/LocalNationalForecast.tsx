@@ -68,7 +68,7 @@ export function LocalForecastSummary({ data, selected, detectionsLabel, mapActiv
         onClick={event => event.stopPropagation()}>
         <div className="flex items-center gap-2 border-b border-violet-300/15 px-3.5 py-2.5">
           <Crosshair className="size-4 text-violet-300" />
-          <strong className="flex-1 text-xs">{data.metadata.reconstructed ? 'Reconstituição FireTrack' : 'Previsão FireTrack'} · {[selected.properties.municipality, selected.properties.uf].filter(Boolean).join(' · ')}</strong>
+          <strong className="flex-1 text-xs">{data.metadata.training_outcome_end ? 'Previsão histórica estadual' : data.metadata.reconstructed ? 'Reconstituição FireTrack' : 'Previsão FireTrack'} · {[selected.properties.municipality, selected.properties.uf].filter(Boolean).join(' · ')}</strong>
           <button type="button" aria-label="Fechar resumo da previsão" onClick={onClose}
             className="cursor-pointer rounded-md p-1 text-white/60 hover:bg-white/10"><X className="size-4" /></button>
         </div>

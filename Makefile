@@ -1,4 +1,4 @@
-.PHONY: install dev dev-local dev-national build preview lint test test-client clean help
+.PHONY: install dev dev-local dev-national dev-estadual build preview lint test test-client clean help
 
 install:
 	npm ci
@@ -9,7 +9,7 @@ dev:
 dev-local:
 	npm run dev -- --host 127.0.0.1 --port 5173
 
-dev-national:
+dev-estadual dev-national:
 	npm run dev -- --mode national-local --host 127.0.0.1 --port 5173
 
 build:

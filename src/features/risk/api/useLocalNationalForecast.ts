@@ -32,7 +32,7 @@ const collection = z.object({
   metadata: z.object({
     run_id: z.string(), issued_at: z.iso.datetime({ offset: true }), generated_at: z.iso.datetime({ offset: true }),
     valid_to: z.iso.datetime({ offset: true }), threshold: z.number(), cell_count: z.number().int().positive(),
-    model_version: z.string(), trial: z.boolean().default(false),
+    model_version: z.string(), trial: z.boolean().default(false), training_outcome_end: z.iso.datetime({ offset: true }).nullish(),
     trial_threshold: z.number().min(0).max(1).nullish(), trial_at_issue: z.boolean().optional(), reconstructed: z.boolean().default(false),
   }),
   features: feature.array().min(27),

@@ -10,7 +10,7 @@ const instant = z.iso.datetime({ offset: true });
 const catalog = z.object({
   prior_run_id: z.string().nullable(), prior_reconstruction_id: z.string().nullish(),
   issues: z.array(z.object({ run_id: z.string(), issued_at: instant, generated_at: instant, valid_to: instant,
-    trial_threshold: z.number().nullable(), trial_at_issue: z.boolean(), reconstructed: z.boolean().default(false) })),
+    trial_threshold: z.number().nullable(), trial_at_issue: z.boolean(), reconstructed: z.boolean().default(false), training_outcome_end: instant.nullish() })),
 });
 const observation = z.object({
   type: z.literal('Feature'), geometry: z.object({ type: z.literal('Point'), coordinates: z.tuple([z.number(), z.number()]) }),

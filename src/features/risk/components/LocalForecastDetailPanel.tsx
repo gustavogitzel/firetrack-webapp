@@ -48,7 +48,7 @@ export function LocalForecastDetailPanel({ selected, metadata, observation, onCl
             <Dialog.Title className="text-lg font-bold">{sectionTitle}</Dialog.Title>
             <Dialog.Description className="mt-1 text-sm text-violet-200">{observation
               ? observation.sources.map(id => HOTSPOT_SOURCE_LABELS[id] ?? id).join(' e ') + ' · ' + observation.satellite
-              : metadata?.reconstructed ? 'Reconstituição histórica FireTrack · 24 h' : 'Previsão experimental FireTrack · 24 h'}</Dialog.Description>
+              : metadata?.training_outcome_end ? 'Previsão estadual fora do treino · 24 h' : metadata?.reconstructed ? 'Reconstituição histórica FireTrack · 24 h' : 'Previsão experimental FireTrack · 24 h'}</Dialog.Description>
           </div>
           <Dialog.Close aria-label={observation ? 'Fechar detalhes da detecção' : 'Fechar detalhes da previsão'} className="cursor-pointer rounded-lg p-2 text-white/65 hover:bg-white/10"><X className="size-5" /></Dialog.Close>
         </header>
@@ -66,7 +66,7 @@ export function LocalForecastDetailPanel({ selected, metadata, observation, onCl
             <h3 className="flex items-center gap-2 text-lg font-bold"><Satellite aria-hidden className="size-5 text-violet-300" />Detecções nesta célula</h3>
             {mapActivityLabel && <p className="flex items-center gap-2 text-sm"><MapPin aria-hidden className="size-4 shrink-0 text-red-300" />{mapActivityLabel}</p>}
             {comparison && detections && windowStart ? <>
-              <p className="text-sm text-white/70">{observation ? 'Janela de observação' : comparison.reconstructed ? 'Janela reconstituída' : 'Observação após o cálculo'} · {historyTime(windowStart)} a {historyTime(comparison.end)} (Brasília){comparison.ongoing && ' · parcial'}</p>
+              <p className="text-sm text-white/70">{observation ? 'Janela de observação' : metadata?.training_outcome_end ? 'Janela da previsão histórica' : comparison.reconstructed ? 'Janela reconstituída' : 'Observação após o cálculo'} · {historyTime(windowStart)} a {historyTime(comparison.end)} (Brasília){comparison.ongoing && ' · parcial'}</p>
               <div className="grid grid-cols-2 gap-2.5">{detections.providers.map(provider =>
                 <StatCard key={provider.id} size="regular" label={HOTSPOT_SOURCE_LABELS[provider.id]}
                   value={provider.count ?? '—'} unit={provider.count === null ? undefined : provider.count === 1 ? 'detecção' : 'detecções'}
